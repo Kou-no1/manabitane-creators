@@ -1,6 +1,6 @@
 # まなびたね Creators / 開発ブランチ
 
-Phase 1.9 / v0.1.9 — 開発用。GitHub Pages・自動デプロイなし。本番公開・外部募集・実データ掲載は未承認。
+Phase 1.10 / v0.1.10 — 開発用。GitHub Pages・自動デプロイなし。本番公開・外部募集・実データ掲載は未承認。
 
 - demo/index.html: 前回の架空カタログ・学年検索・詳細・作者ページの操作試作
 - demo/review.html: 同一タブの統合審査デモへの案内（認証・実台帳なし）
@@ -36,3 +36,6 @@ Node 20以降で `node scripts/build-static-preview.mjs` を実行し、`dist/st
 
 ## v0.1.9
 先生→作者の掲載状況・更新依頼、運営報告の見本。実作者アカウントは未実装。架空の変更依頼は運営者の操作で再審査・撤回へ進む。週次報告は現在の操作セッションの見本で実績ではない。[運営ダッシュボード仕様](docs/OPERATIONS_DASHBOARD.md)
+
+## v0.1.10
+既存46作品の読み取り分類監査と、先生→特集記事をつくる、を追加。実作品の登録・掲載なし。[カタログ監査](docs/CURRICULUM_AUDIT.md)／[特集編集](docs/EDITORIAL_DEMO.md)

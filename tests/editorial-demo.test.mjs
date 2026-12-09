@@ -1,0 +1,32 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {makePendingFixture,initReviewBook,reviewMove,mockVisible} from '../src/demo-review.mjs';
+import {EDITOR_THEMES,EDITOR_GRADES,editorialCandidates,editorialSelect,editorialDraft} from '../src/editorial-demo.mjs';
+const catalog=JSON.parse(readFileSync(new URL('../demo/index.html',import.meta.url),'utf8').match(/<script[^>]*type="application\/json"[^>]*>([\s\S]*?)<\/script>/)[1]);
+
+const p=makePendingFixture(catalog),apps=[...catalog.items,p],book=initReviewBook(apps,p.appId),math=editorialCandidates(apps,book,"math-practice","",mockVisible);
+const selected=editorialSelect([],math,math[0].appId,"toggle"),two=editorialSelect(selected,math,math[1].appId,"toggle");
+const draft=editorialDraft(apps,book,"math-practice","",two,mockVisible,catalog.creators);
+const changed={...book,[math[0].appId]:reviewMove(book[math[0].appId],"update")};
+
+test("five presets",()=>assert.equal(Boolean(EDITOR_THEMES.length===5),true));
+test("math contains both origins",()=>assert.equal(Boolean(math.some(a=>a.ownerType==='original')&&math.some(a=>a.ownerType==='creator')),true));
+test("science rejects pending",()=>assert.equal(Boolean(!editorialCandidates(apps,book,'science-lesson','',mockVisible).some(a=>a.appId===p.appId)),true));
+test("teacher tool not in child feature",()=>assert.equal(Boolean(!editorialCandidates(apps,book,'social-inquiry','',mockVisible).some(a=>a.appId==='demo-timer')),true));
+test("grade filters tuple",()=>assert.equal(Boolean(editorialCandidates(apps,book,'math-practice','e2',mockVisible).every(a=>a.appId==='demo-times')),true));
+test("unknown grade rejected",()=>assert.equal(Boolean(editorialCandidates(apps,book,'math-practice','constructor',mockVisible).length===0),true));
+test("tools grade-free only",()=>assert.equal(Boolean(editorialCandidates(apps,book,'lesson-tools','e5',mockVisible).length===0),true));
+test("toggle selection",()=>assert.equal(Boolean(selected.length===1&&editorialSelect(selected,math,math[0].appId,'toggle').length===0),true));
+test("unknown candidate rejected",()=>assert.equal(Boolean(editorialSelect([],math,'other','toggle')===null),true));
+test("ordering",()=>assert.equal(Boolean(editorialSelect(two,math,two[1].appId,'up')[0].appId===two[1].appId),true));
+test("boundary safe",()=>assert.equal(Boolean(editorialSelect(two,math,two[0].appId,'up')===null),true));
+test("max five",()=>assert.equal(Boolean((()=>{const c=Array.from({length:6},(_,i)=>({appId:'demo-'+i,revision:1}));return editorialSelect(c.slice(0,5),c,c[5].appId,'toggle')===null})()),true));
+test("draft order",()=>assert.equal(Boolean(draft.rows[0].appId===two[0].appId&&draft.rows.length===2),true));
+test("draft unapproved",()=>assert.equal(Boolean(draft.ready&&!draft.publicationReady&&draft.text.includes('未承認')),true));
+test("no links or real analytics",()=>assert.equal(Boolean(!draft.text.includes('https://')&&draft.text.includes('ランキングではありません')),true));
+test("updated app excluded",()=>assert.equal(Boolean(editorialDraft(apps,changed,'math-practice','',two,mockVisible,catalog.creators).removed===1),true));
+test("revision mismatched app excluded",()=>assert.equal(Boolean(editorialDraft(apps,book,'math-practice','',[{appId:math[0].appId,revision:99}],mockVisible,catalog.creators).rows.length===0),true));
+test("stop excludes app",()=>assert.equal(Boolean(editorialDraft(apps,{...book,[math[0].appId]:reviewMove(book[math[0].appId],'suspend')},'math-practice','',two,mockVisible,catalog.creators).rows.length===1),true));
+test("empty not ready",()=>assert.equal(Boolean(!editorialDraft(apps,book,'math-practice','',[],mockVisible,catalog.creators).ready),true));
+test("unknown preset rejected",()=>assert.equal(Boolean(editorialDraft(apps,book,'other','',[],mockVisible,catalog.creators)===null),true));
