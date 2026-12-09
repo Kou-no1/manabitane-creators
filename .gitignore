@@ -1,0 +1,8 @@
+node_modules/
+.local/
+private/
+*.local.json
+.env
+.env.*
+dist/
+__pycache__/
