@@ -13,6 +13,8 @@
     "preview:stopped": "node scripts/build-static-preview.mjs --scenario=stopped",
     "audit:curriculum": "node scripts/audit-curriculum.mjs",
     "qa:browser": "node scripts/browser-smoke.mjs",
-    "qa:interactions": "node scripts/browser-interactions.mjs"
+    "qa:interactions": "node scripts/browser-interactions.mjs",
+    "preview:media": "node scripts/build-media-preview.mjs",
+    "qa:media": "node scripts/build-media-preview.mjs --qa"
   }
 }

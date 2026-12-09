@@ -27,3 +27,6 @@ jobs:
 
       - name: Actual viewport and interaction regression (fictional only)
         run: npm run qa:interactions
+
+      - name: Build and decode verified fictional introduction images
+        run: npm run qa:media

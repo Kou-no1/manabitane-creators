@@ -52,3 +52,5 @@ Node 20以降で `node scripts/build-static-preview.mjs` を実行し、`dist/st
 
 ## v0.1.13
 役割別の使い方ガイドと招待制試験運営準備メモ。 [利用ガイド仕様](docs/GUIDE_DEMO.md)／[試験運営の準備](docs/PILOT_PREPARATION.md)
+
+ローカルの紹介素材付き試作：`npm run preview:media`（Chrome/Chromium）。架空の説明カード2枚を生成・検証して独立したプレビューを作る。実アプリの画面や動画ではなく、公開・素材許諾を意味しない。
