@@ -1,6 +1,6 @@
 # まなびたね Creators / 開発ブランチ
 
-Phase 1.12 / v0.1.12 — 開発用。GitHub Pages・自動デプロイなし。本番公開・外部募集・実データ掲載は未承認。
+Phase 1.13 / v0.1.13 — 開発用。GitHub Pages・自動デプロイなし。本番公開・外部募集・実データ掲載は未承認。
 
 - demo/index.html: 前回の架空カタログ・学年検索・詳細・作者ページの操作試作
 - demo/review.html: 同一タブの統合審査デモへの案内（認証・実台帳なし）
@@ -49,3 +49,6 @@ Node 20以降で `node scripts/build-static-preview.mjs` を実行し、`dist/st
 初期閲覧は児童向け。検索語はタブのメモリのみ。`npm run qa:interactions`（Node22以上、Chrome/Chromium）で実幅・実DOM操作を検証。[操作QA](docs/INTERACTION_QA.md)
 
 架空素材のローカル画像検査：`src/verify-demo-media.mjs`。実素材を登録する処理ではありません。
+
+## v0.1.13
+役割別の使い方ガイドと招待制試験運営準備メモ。 [利用ガイド仕様](docs/GUIDE_DEMO.md)／[試験運営の準備](docs/PILOT_PREPARATION.md)

@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {guideContent,pilotReadiness} from '../src/guide-demo.mjs';
+test("child guidance no adult actions",()=>assert.equal((()=>{const g=guideContent("child");return g.links.every(x=>x[0]==="home")})(),true));
+test("missing role defaults child",()=>assert.equal((()=>guideContent("").role==="child")(),true));
+test("prototype role rejected",()=>assert.equal((()=>guideContent("constructor").role==="child")(),true));
+test("parent guidance no review",()=>assert.equal((()=>guideContent("parent").links.every(x=>x[0]!=="review"))(),true));
+test("teacher guidance five destinations",()=>assert.equal((()=>guideContent("teacher").links.length===5)(),true));
+test("no readiness auto launch",()=>assert.equal((()=>!pilotReadiness(["service-permission","privacy-owner","auth-and-access","review-evidence","licensed-media","curriculum","delivery-rollback","device-accessibility","support-contact","explicit-approval"]).launchAuthorized)(),true));
+test("unknown readiness items ignored",()=>assert.equal((()=>pilotReadiness(["fake"]).completed===0)(),true));
+test("duplicate checks count once",()=>assert.equal((()=>pilotReadiness(["curriculum","curriculum"]).completed===1)(),true));
