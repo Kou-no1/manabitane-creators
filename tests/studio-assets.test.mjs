@@ -1,0 +1,32 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createMarketingDraft} from '../src/navigation-and-studio.mjs';
+import {ASSET_SLOTS,makeStudioPlan,rehearsalKey,updateRehearsal,rehearsalSummary} from '../src/studio-assets.mjs';
+const catalog=JSON.parse(readFileSync(new URL('../demo/index.html',import.meta.url),'utf8').match(/<script[^>]*type="application\/json"[^>]*>([\s\S]*?)<\/script>/)[1]);
+
+const authors=new Map(catalog.creators.map(x=>[x.id,x])),water=catalog.items.find(a=>a.appId==="demo-water"),timer=catalog.items.find(a=>a.appId==="demo-timer"),original=catalog.items.find(a=>a.ownerType==="original");
+const plan=makeStudioPlan(water,authors.get(water.creatorId),"teacher",1,createMarketingDraft),parentPlan=makeStudioPlan(water,authors.get(water.creatorId),"parent",1,createMarketingDraft);
+
+test("seven missing assets",()=>assert.equal(Boolean(plan.slots.length===7&&plan.slots.every(x=>x.status==='missing')),true));
+test("unique IDs",()=>assert.equal(Boolean(new Set(plan.slots.map(x=>x.id)).size===7),true));
+test("three channels",()=>assert.equal(Boolean(Object.keys(plan.channels).length===3),true));
+test("three use cases",()=>assert.equal(Boolean(plan.uses.length===3&&parentPlan.uses.length===3),true));
+test("different audience",()=>assert.equal(Boolean(plan.bundle!==parentPlan.bundle),true));
+test("unapproved warning",()=>assert.equal(Boolean(plan.bundle.includes('未承認')&&plan.bundle.includes('未取得')),true));
+test("no actual URL",()=>assert.equal(Boolean(!plan.bundle.includes('https://')),true));
+test("teacher-only rejects parent",()=>assert.equal(Boolean(makeStudioPlan(timer,authors.get(timer.creatorId),'parent',1,createMarketingDraft)===null),true));
+test("original rejected",()=>assert.equal(Boolean(makeStudioPlan(original,authors.get(original.creatorId),'teacher',1,createMarketingDraft)===null),true));
+test("real URL rejected",()=>assert.equal(Boolean(makeStudioPlan({...water,url:'https://manabitane.jp/'},authors.get(water.creatorId),'teacher',1,createMarketingDraft)===null),true));
+test("real fixture rejected",()=>assert.equal(Boolean(makeStudioPlan({...water,contentSource:'real'},authors.get(water.creatorId),'teacher',1,createMarketingDraft)===null),true));
+test("wrong author rejected",()=>assert.equal(Boolean(makeStudioPlan(water,{id:'other'},'teacher',1,createMarketingDraft)===null),true));
+test("bad revision rejected",()=>assert.equal(Boolean(makeStudioPlan(water,authors.get(water.creatorId),'teacher',0,createMarketingDraft)===null),true));
+test("version isolation",()=>assert.equal(Boolean(rehearsalKey(water.appId,1)!==rehearsalKey(water.appId,2)),true));
+test("work isolation",()=>assert.equal(Boolean(rehearsalKey(water.appId,1)!==rehearsalKey(timer.appId,1)),true));
+test("idempotent",()=>assert.equal(Boolean(updateRehearsal(plan,['icon','icon'],'icon',true).length===1),true));
+test("uncheck",()=>assert.equal(Boolean(updateRehearsal(plan,['icon'],'icon',false).length===0),true));
+test("unknown slot rejected",()=>assert.equal(Boolean(updateRehearsal(plan,[],'evil',true)===null),true));
+test("wrong type rejected",()=>assert.equal(Boolean(updateRehearsal(plan,[],'icon','true')===null),true));
+test("unknown prior state discarded",()=>assert.equal(Boolean(updateRehearsal(plan,['evil'],'icon',true).join(',')==='icon'),true));
+test("all checks never grant actual rights",()=>assert.equal(Boolean((()=>{const x=rehearsalSummary(plan,plan.slots.map(s=>s.id));return x.practiced===7&&x.actualAssets===0&&!x.actualRightsApproved&&!x.publicationReady})()),true));
+test("publication still gated",()=>assert.equal(Boolean(plan.bundle.includes('実公開URLは掲載承認後')),true));

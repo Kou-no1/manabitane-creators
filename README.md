@@ -1,6 +1,6 @@
 # まなびたね Creators / 開発ブランチ
 
-Phase 1.6 / v0.1.6 — 開発用。GitHub Pages・自動デプロイなし。本番公開・外部募集・実データ掲載は未承認。
+Phase 1.7 / v0.1.7 — 開発用。GitHub Pages・自動デプロイなし。本番公開・外部募集・実データ掲載は未承認。
 
 - demo/index.html: 前回の架空カタログ・学年検索・詳細・作者ページの操作試作
 - demo/review.html: 同一タブの統合審査デモへの案内（認証・実台帳なし）
@@ -27,3 +27,6 @@ CLIは件数等の集計だけを出力します。既存カタログからの�
 ## v0.1.6 静的ページ・特集
 
 Node 20以降で `node scripts/build-static-preview.mjs` を実行し、`dist/static-preview/index.html` をブラウザーで開く。`--scenario=approved` で架空候補を追加、`--scenario=stopped` で停止後の全ページ再生成を試せます。生成フォルダーはgit管理外・上書き専用。自分のファイルを保存しないでください。本番用URL・sitemap・デプロイは未設定です。 [静的ページ仕様](docs/STATIC_PREVIEW.md)
+
+## v0.1.7
+先生→Creator Studio→「紹介原稿」「媒体別パック」「素材準備」。7枠のチェックは練習のみ。 [QA・素材仕様](docs/STUDIO_ASSETS_QA.md)
