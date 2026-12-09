@@ -69,3 +69,6 @@ Node 20以降で `node scripts/build-static-preview.mjs` を実行し、`dist/st
 
 ## v0.1.18
 運営報告（操作連番と現在値）、架空集計CSV、週2時間を初期値とした仮の作業計画。[報告仕様](docs/PILOT_REPORT.md)。実測・外部送信はなし。
+
+## v0.1.19
+架空の静的紹介に単元別ページと教材別の学び方提案を追加。`npm run preview:build` でローカル生成。SEO用の見本で、実公開・正式単元照合ではない。[仕様](docs/STATIC_PREVIEW.md)

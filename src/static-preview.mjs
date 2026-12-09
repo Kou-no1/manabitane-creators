@@ -1,4 +1,5 @@
 import {demoFixture,makePendingFixture,initReviewBook,demoProjection} from './demo-review.mjs';
+import {editorialGuide,unitGroups} from './static-editorial.mjs';
 
 const GRADES={early:"幼児",e1:"小学1年",e2:"小学2年",e3:"小学3年",e4:"小学4年",e5:"小学5年",e6:"小学6年",j1:"中学1年",j2:"中学2年",j3:"中学3年",high:"高校",any:"学年非限定"};
 const PURPOSES={basic:"基礎",practice:"復習",preview:"予想・先取り",explore:"探究",lesson:"授業",presentation:"提示・実演",tool:"授業準備"};
@@ -47,6 +48,10 @@ function card(a,authors,root){
 function cards(items,authors,root){
  return items.length?'<div class="grid">'+items.map(a=>card(a,authors,root)).join("")+'</div>':'<p>該当する架空作品はありません。</p>';
 }
+function guideMarkup(a){
+ const g=editorialGuide(a);if(!g)return "";
+ return '<section class="section"><div class="guide-highlight"><p class="small">学び方の提案（架空の編集例）</p><h2>'+esc(g.question)+'</h2><p>'+esc(g.watch)+'</p></div><h2>考えるための問い</h2><ul class="prompts">'+g.prompts.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><h2>教材のあとに試してみること</h2><p>'+esc(g.follow)+'</p><p class="small">教材の実機確認・公式単元照合は未実施。学習効果や実装済み機能を示すものではありません。</p></section>';
+}
 function relatedApps(a,items){
  return items.filter(b=>b.appId!==a.appId&&a.audiences.some(r=>b.audiences.includes(r))&&a.alignments.some(t=>t.grade!=="any"&&b.alignments.some(u=>t.grade===u.grade&&t.subject===u.subject))).slice(0,3);
 }
@@ -66,11 +71,12 @@ function buildStaticPreview(catalog,book,{includePending=true}={}){
  };
  const features=FEATURES.map(f=>({...f,items:visible.filter(a=>a.audiences.includes(f.role)&&f.match(a))})).filter(f=>f.items.length);
  const grades=Object.keys(GRADES).filter(g=>g!=="any").map(g=>({g,items:visible.filter(a=>a.audiences.some(r=>r==="child"||r==="parent")&&a.alignments.some(t=>t.grade===g))})).filter(x=>x.items.length);
+ const unitPages=unitGroups(visible);
  const activeAuthors=[...authors.values()].filter(c=>visible.some(a=>a.creatorId===c.id));
  for(const a of visible){
-  const c=authors.get(a.creatorId),root="../../",related=relatedApps(a,visible);
+  const c=authors.get(a.creatorId),root="../../",related=relatedApps(a,visible),groups=unitPages.filter(g=>g.items.some(x=>x.appId===a.appId));
   const facts=[["対象学年（目安）",gradeLabel(a)],["教科",unique(a.alignments.map(t=>t.subject)).join("・")],["利用目的",a.purposes.map(p=>PURPOSES[p]).join("・")],["料金（架空）",a.pricingLabel],["無料範囲",a.freeFeatures.join("・")],["登録",a.loginRequired?"必要（架空）":"不要（架空）"],["通信",a.networkRequired?"必要（架空）":"不要（架空）"],["端末（未実機確認）",a.deviceSupport.join("・")],["データ取扱い",a.dataHandlingSummary],["確認範囲",a.verificationScope],["規約・問い合わせ","実在しないためなし"]];
-  const body='<nav class="nav" aria-label="パンくず">'+link("index.html","教材一覧",root,"action")+'</nav><span class="tag">'+esc(a.ownerType==="creator"?"Creators｜外部作品":"Originals｜自社作品")+'</span><h1>'+esc(a.title)+'</h1><p>'+esc(a.summary)+'</p><p>作者：'+link(authorPath(c),c.displayName,root)+'</p><section class="section"><h2>できること</h2><ul>'+a.learningGoals.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><h2>使い方</h2><ol class="steps">'+a.steps.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol><h2>学年・単元の目安</h2><ul>'+a.alignments.map(t=>'<li>'+esc(GRADES[t.grade]+"・"+t.subject+"・"+t.unitTitle+"（おすすめ／未照合）")+'</li>').join("")+'</ul></section><section class="card"><h2>利用する前に</h2><dl class="facts">'+facts.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join("")+'</dl><p class="disabled">外部アプリは開けません（架空見本）。</p></section>'+(related.length?'<section class="section"><h2>関連する教材</h2><p class="small">同じ学年・教科を根拠に選定。</p>'+cards(related,authors,root)+'</section>':"");
+  const body='<nav class="nav" aria-label="パンくず">'+link("index.html","教材一覧",root,"action")+'</nav><span class="tag">'+esc(a.ownerType==="creator"?"Creators｜外部作品":"Originals｜自社作品")+'</span><h1>'+esc(a.title)+'</h1><p>'+esc(a.summary)+'</p><p>作者：'+link(authorPath(c),c.displayName,root)+'</p><section class="section"><h2>できること</h2><ul>'+a.learningGoals.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><h2>使い方</h2><ol class="steps">'+a.steps.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol><h2>学年・単元の目安</h2><ul>'+a.alignments.map(t=>'<li>'+esc(GRADES[t.grade]+"・"+t.subject+"・"+t.unitTitle+"（おすすめ／未照合）")+'</li>').join("")+'</ul>'+ (groups.length?'<nav class="nav" aria-label="単元の教材一覧">'+groups.map(g=>link(g.path,GRADES[g.grade]+'・'+g.subject+'・'+g.unitTitle,root,"action")).join("")+'</nav>':'')+'</section>'+guideMarkup(a)+'<section class="card"><h2>利用する前に</h2><dl class="facts">'+facts.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join("")+'</dl><p class="disabled">外部アプリは開けません（架空見本）。</p></section>'+(related.length?'<section class="section"><h2>関連する教材</h2><p class="small">同じ学年・教科を根拠に選定。</p>'+cards(related,authors,root)+'</section>':"");
   page(appPath(a),a.title,a.summary+" "+gradeLabel(a)+"・"+unique(a.alignments.map(t=>t.subject)).join("・")+"。使い方・作者・利用条件。",body,"app");
  }
  for(const c of activeAuthors){
@@ -81,19 +87,25 @@ function buildStaticPreview(catalog,book,{includePending=true}={}){
   const root="../../";
   page(featurePath(f),f.title,f.description,'<h1>'+esc(f.title)+'</h1><p>'+esc(f.description)+'</p><p class="small">対象：'+esc({child:"子ども",parent:"保護者",teacher:"先生"}[f.role])+'。学年・教科・利用目的を根拠に選定。順位・成果の保証ではありません。</p><h2>特集の作品</h2>'+cards(f.items,authors,root),"feature");
  }
+ for(const u of unitPages){
+  const root="../../../../";
+  const title=GRADES[u.grade]+"・"+u.subject+"「"+u.unitTitle+"」の教材";
+  const body='<nav class="nav" aria-label="パンくず">'+link("index.html","教材一覧",root,"action")+link(gradePath(u.grade),GRADES[u.grade]+"の教材",root,"action")+'</nav><p class="small">学年・教科・単元の組み合わせ（架空の目安）</p><h1>'+esc(title)+'</h1><p>同じ学年・教科・単元の組に登録された架空教材から、学習のねらいと使い方を比較できます。正式な単元配当・教材の内容は未照合です。</p><section class="section"><h2>この単元の教材</h2>'+cards(u.items,authors,root)+'</section><section class="section"><h2>学び方のヒント</h2>'+u.items.map(a=>{const g=editorialGuide(a);return g?'<article class="card"><h3>'+esc(a.title)+'</h3><p>'+esc(g.question)+'</p><p class="small">'+esc(g.watch)+'</p></article>':'';}).join("")+'<p class="small">架空の編集提案です。実教材の動作や指導要領対応を確認済みとする表示ではありません。</p></section>';
+  page(u.path,title,GRADES[u.grade]+"の"+u.subject+"「"+u.unitTitle+"」を学ぶ架空の教材と学び方の提案。",body,"unit");
+ }
  for(const {g,items} of grades){
   const root="../../",subjects=unique(items.flatMap(a=>a.alignments.filter(t=>t.grade===g).map(t=>t.subject)));
-  const body='<h1>'+esc(GRADES[g])+'の学びを探す</h1><p>架空の教材を、教科と単元の組み合わせから探せます。正式な学年配当は未照合です。</p>'+subjects.map(subject=>'<section class="section"><h2>'+esc(subject)+'</h2><p class="small">'+esc(unique(items.flatMap(a=>a.alignments.filter(t=>t.grade===g&&t.subject===subject).map(t=>t.childTitle||t.unitTitle))).join("・"))+'</p>'+cards(items.filter(a=>a.alignments.some(t=>t.grade===g&&t.subject===subject)),authors,root)+'</section>').join("");
+  const body='<h1>'+esc(GRADES[g])+'の学びを探す</h1><p>架空の教材を、教科と単元の組み合わせから探せます。正式な学年配当は未照合です。</p>'+subjects.map(subject=>'<section class="section"><h2>'+esc(subject)+'</h2><p class="small">'+esc(unique(items.flatMap(a=>a.alignments.filter(t=>t.grade===g&&t.subject===subject).map(t=>t.childTitle||t.unitTitle))).join("・"))+'</p><div class="nav" aria-label="単元別">'+unitPages.filter(u=>u.grade===g&&u.subject===subject).map(u=>link(u.path,u.unitTitle,root,"action")).join("")+'</div>'+cards(items.filter(a=>a.alignments.some(t=>t.grade===g&&t.subject===subject)),authors,root)+'</section>').join("");
   page(gradePath(g),GRADES[g]+"の学習教材","対象学年の目安と教科・単元で探す架空の教材。",body,"grade");
  }
  const root="";
  const home='<h1>自分にぴったりの教材を見つけよう</h1><p>先生がつくる教材を学年・教科・目的から探す、静的な紹介ページの見本です。</p><section class="section"><h2>学年から探す</h2><div class="nav">'+grades.map(x=>link(gradePath(x.g),GRADES[x.g],root,"action")).join("")+'</div></section><section class="section"><h2>目的から探す・編集特集</h2><div class="grid">'+features.map(f=>'<article class="card"><h3>'+link(featurePath(f),f.title,root)+'</h3><p>'+esc(f.description)+'</p><p class="small">'+f.items.length+'件・架空例</p></article>').join("")+'</div></section><section><h2>Originals と Creators の作品</h2>'+cards(visible,authors,root)+'</section>';
  page("index.html","学習アプリを探す","学年・教科・目的別の架空カタログ。",home,"home");
- put("assets/preview.css",CSS+"\n");
+ put("assets/preview.css",CSS+"\n.guide-highlight{padding:18px;border-radius:14px;background:#e6f0e9;border:1px solid #b4cbbc}.guide-highlight h2{margin:6px 0}.prompts li{padding:7px 0}.nav{overflow-wrap:anywhere}\n");
  put("robots.txt","User-agent: *\nDisallow: /\n");
  put("seo-preview.json",JSON.stringify({demo:true,indexable:false,canonicalOrigin:null,productionSitemap:false,items:pages},null,2)+"\n");
  put(".preview-owner.json",JSON.stringify({type:"manabitane-creators-static-preview",version:1})+"\n");
- return {files,pages,visibleCount:visible.length,counts:Object.fromEntries(["home","app","author","feature","grade"].map(k=>[k,pages.filter(p=>p.kind===k).length]))};
+ return {files,pages,visibleCount:visible.length,counts:Object.fromEntries(["home","app","author","feature","grade","unit"].map(k=>[k,pages.filter(p=>p.kind===k).length]))};
 }
 
 export {buildStaticPreview};
