@@ -47,3 +47,5 @@ Node 20以降で `node scripts/build-static-preview.mjs` を実行し、`dist/st
 
 ## v0.1.12
 初期閲覧は児童向け。検索語はタブのメモリのみ。`npm run qa:interactions`（Node22以上、Chrome/Chromium）で実幅・実DOM操作を検証。[操作QA](docs/INTERACTION_QA.md)
+
+架空素材のローカル画像検査：`src/verify-demo-media.mjs`。実素材を登録する処理ではありません。
