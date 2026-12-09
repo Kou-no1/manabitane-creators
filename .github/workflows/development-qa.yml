@@ -30,3 +30,6 @@ jobs:
 
       - name: Build and decode verified fictional introduction images
         run: npm run qa:media
+
+      - name: Exercise server-backed fictional operator screens in Chromium
+        run: npm run qa:pilot

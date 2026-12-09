@@ -14,9 +14,10 @@ function button(text,fn,{id,disabled=false,secondary=false,pressed}={}){
 function setMessage(text){$('message').textContent=text;}
 function controls(disabled){for(const n of document.querySelectorAll('#workspace button,#workspace input,#login-form button,#login-form input')){if(disabled){n.dataset.wasDisabled=String(n.disabled);n.disabled=true;}else if(n.dataset.wasDisabled!==undefined){n.disabled=n.dataset.wasDisabled==='true';delete n.dataset.wasDisabled;}}}
 async function api(route,body,auth=true){
+ const key=auth?credential:'';
  const response=await fetch(route,{method:body===undefined?'GET':'POST',headers:{...(auth&&credential?{Authorization:'Bearer '+credential}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{}),cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
  if(!response.ok){const e=Error('request failed');e.status=response.status;throw e;}
- return response.json();
+ const result=await response.json();if(auth&&key!==credential){const e=Error('session ended');e.status=401;throw e;}return result;
 }
 function errorText(e){return ({401:'試験資格が無効です。再接続してください。',403:'この操作の権限がありません。',404:'対象作品が見つかりません。',409:'状態または版が変わっています。台帳を更新して確認してください。',400:'入力・操作条件を確認してください。'})[e?.status]||'通信または操作に失敗しました。状態を更新して確認してください。';}
 function resetSession(){
@@ -113,4 +114,5 @@ for(const [key,label] of [['child','子ども'],['parent','保護者'],['teacher
 for(const b of $('audiences').children)b.dataset.audience=b.id.slice('audience-'.length);
 $('public-refresh').addEventListener('click',()=>refreshPublic());
 window.addEventListener('pagehide',()=>resetSession());
+window.addEventListener('pageshow',event=>{if(event.persisted){resetSession();refreshPublic();}});
 refreshPublic();

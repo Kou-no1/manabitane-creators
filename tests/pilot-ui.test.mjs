@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {request as rawRequest} from 'node:http';
 import {createPilotLedger} from '../src/pilot-ledger.mjs';
 import {createPilotHttp} from '../src/pilot-http.mjs';
 import {INTAKE_KEYS} from '../src/operations-demo.mjs';
@@ -22,6 +23,6 @@ test('loopback UI assets are fixed and private session definitions are scoped',a
   const command=await fetch(base+'/private/works/demo-review-lab',{method:'POST',headers:{Authorization:'Bearer '+author,Origin:base,'Content-Type':'application/json'},body:JSON.stringify({action:'submit',expectedVersion:1,declarations:INTAKE_KEYS})});
   assert.equal(command.status,200);assert.equal((await command.json()).work.status,'submitted');
   assert.equal((await get('/private/session',author,{Origin:'http://127.0.0.1:1'})).status,403);
-  assert.equal((await get('/private/session',author,{'Sec-Fetch-Site':'same-site'})).status,403);
+  const site=await new Promise((resolve,reject)=>{const req=rawRequest(base+'/private/session',{headers:{Authorization:'Bearer '+author,'Sec-Fetch-Site':'same-site'}},res=>{res.resume();res.on('end',()=>resolve(res.statusCode));});req.on('error',reject);req.end();});assert.equal(site,403);
  }finally{await app.close();}
 });
