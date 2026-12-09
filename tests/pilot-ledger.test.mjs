@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {request as rawRequest} from 'node:http';
 import {GATES} from '../src/demo-review.mjs';
 import {INTAKE_KEYS} from '../src/operations-demo.mjs';
 import {createPilotLedger} from '../src/pilot-ledger.mjs';
@@ -76,7 +77,13 @@ test('HTTP loopback: auth, visibility, no-store, refusal, publish and stop',asyn
   assert.equal((await req('/private/works/'+id,{actor:math})).status,404);
   assert.equal((await req('/catalog/'+id)).status,404);
   assert.equal((await req('/catalog',{headers:{Origin:'https://example.invalid'}})).status,403);
-  assert.equal((await req('/catalog',{headers:{Host:'example.invalid'}})).status,403);
+  // Fetch may normalize forbidden request headers. Send an explicit Host with node:http.
+  const invalidHost=await new Promise((resolve,reject)=>{
+   const request=rawRequest(base+'/catalog',{headers:{Host:'example.invalid'}},res=>{res.resume();res.on('end',()=>resolve(res.statusCode));});request.on('error',reject);request.end();
+  });
+  assert.equal(invalidHost,403);
+  const oversized=await req('/private/works/'+id,{actor:science,body:{action:'submit',expectedVersion:1,padding:'x'.repeat(5000)}});assert.equal(oversized.status,413);
+  assert.equal((await req('/private/works/'+id,{actor:science,body:{},headers:{'Content-Type':'text/plain'}})).status,415);
   assert.equal((await req('/catalog?token=bad')).status,400);
   let version=1;
   async function post(actor,action,extra={}){
