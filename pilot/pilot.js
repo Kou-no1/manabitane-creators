@@ -19,16 +19,65 @@ async function api(route,body,auth=true){
  if(!response.ok){const e=Error('request failed');e.status=response.status;throw e;}
  const result=await response.json();if(auth&&key!==credential){const e=Error('session ended');e.status=401;throw e;}return result;
 }
-function errorText(e){return ({401:'試験資格が無効です。再接続してください。',403:'この操作の権限がありません。',404:'対象作品が見つかりません。',409:'状態または版が変わっています。台帳を更新して確認してください。',400:'入力・操作条件を確認してください。'})[e?.status]||'通信または操作に失敗しました。状態を更新して確認してください。';}
+function errorText(e){return ({401:'試験資格が無効です。再接続してください。',403:'この操作の権限がありません。',404:'対象作品が見つかりません。',409:'状態・版・未対応相談または作者依頼を確認してください。',503:'台帳の保存状態に問題があります。公開・操作を中断しました。',400:'入力・操作条件を確認してください。'})[e?.status]||'通信または操作に失敗しました。状態を更新して確認してください。';}
 function resetSession(){
- credential='';session=null;works=[];selected='';$('credential').value='';$('identity').textContent='';$('works').replaceChildren();$('detail').replaceChildren();$('audit').replaceChildren();$('audit-panel').hidden=true;$('workspace').hidden=true;$('login-panel').hidden=false;
+ credential='';session=null;works=[];selected='';$('credential').value='';$('identity').textContent='';$('works').replaceChildren();$('detail').replaceChildren();$('audit').replaceChildren();$('audit-panel').hidden=true;$('summary').replaceChildren();$('summary-panel').hidden=true;$('workspace').hidden=true;$('login-panel').hidden=false;
 }
 async function privateRun(fn){
  if(busy)return;busy=true;controls(true);
- try{await fn();}catch(e){if(e.status===401)resetSession();setMessage(errorText(e));}finally{busy=false;controls(false);}
+ try{await fn();}catch(e){if(e.status===401)resetSession();if(e.status===503){resetSession();$('catalog').replaceChildren();$('public-count').textContent='台帳確認中：取得不可';}setMessage(errorText(e));}finally{busy=false;controls(false);}
 }
 function checkbox(container,text,id,checked,fn){
  const label=el('label',undefined,'check'),input=el('input');input.type='checkbox';input.id=id;input.checked=checked;label.append(input,el('span',text));input.addEventListener('change',()=>fn(input));container.append(label);return input;
+}
+const requestStatus={open:'未対応',processed:'処理済み',superseded:'版・状態変更のため終了'};
+const caseStatus={open:'未対応',resolved:'対応済み'};
+function renderCases(row,detail){
+ const role=session.actor.role,requests=row.requests||[],cases=row.incidents||[],openRequest=requests.some(q=>q.status==='open');
+ const terminal=['withdrawn','rejected'].includes(row.status);
+ const section=el('section',undefined,'case-section');
+ if(role!=='author'){
+  section.append(el('h3','相談・通報（架空）'));
+  if(!cases.length)section.append(el('p','相談記録なし','muted'));
+  for(const c of cases){
+   const card=el('article',undefined,'case-card');
+   card.append(el('strong',c.label),el('p',(c.priority==='urgent'?'優先相談':'通常相談')+' ｜ '+caseStatus[c.status]+' ｜ 対象版 '+c.revision,'muted'));
+   if(role==='approver'&&c.status==='open'){
+    const allowed=c.priority==='normal'||['suspended','withdrawn','rejected'].includes(row.status);
+    card.append(button('対応済みにする',()=>move(row,'resolve_report',{caseId:c.id}),{id:'resolve-'+c.id,disabled:!allowed,secondary:true}));
+    if(!allowed)card.append(el('p','掲載停止・撤回を確認してから対応済みにします。','muted'));
+   }
+   section.append(card);
+  }
+  if(role==='reviewer'&&row.status==='published'){
+   section.append(el('p','固定された架空の相談カテゴリを選びます。実相談者からの受付ではありません。','muted'));
+   const buttons=el('div',undefined,'actions');
+   for(const [type,info] of Object.entries(session.definitions.reportTypes||{})){
+    buttons.append(button(info.label,()=>move(row,'report',{type}),{id:'report-'+type,secondary:true,disabled:cases.some(c=>c.type===type&&c.status==='open')||cases.length>=20}));
+   }
+   section.append(buttons);
+  }
+ }
+ section.append(el('h3','作者の変更・撤回依頼（架空）'));
+ if(!requests.length)section.append(el('p','依頼記録なし','muted'));
+ for(const q of requests){
+  const card=el('article',undefined,'case-card');
+  card.append(el('strong',q.label),el('p',requestStatus[q.status]+' ｜ 対象版 '+q.revision,'muted'));
+  if(role==='approver'&&q.status==='open'){
+   const stale=q.revision!==row.revision||terminal||(q.type!=='withdraw'&&row.status!=='published');
+   if(stale)card.append(button('古い依頼として終了',()=>move(row,'close_request',{requestId:q.id}),{id:'close-'+q.id,secondary:true}));
+   else card.append(button(q.type==='withdraw'?'撤回依頼を受理':'更新依頼を受理・再審査',()=>move(row,'accept_request',{requestId:q.id}),{id:'accept-'+q.id,disabled:q.type!=='withdraw'&&row.urgent===true}));
+  }
+  section.append(card);
+ }
+ if(role==='author'&&!terminal&&!openRequest&&requests.length<30){
+  const buttons=el('div',undefined,'actions');
+  for(const [type,info] of Object.entries(session.definitions.requestTypes||{})){
+   if(type==='withdraw'||row.status==='published')buttons.append(button(info.label,()=>move(row,'request_change',{type}),{id:'request-'+type,secondary:true}));
+  }
+  section.append(buttons,el('p','依頼の登録だけでは掲載状態は変わりません。','muted'));
+ }
+ detail.append(section);
 }
 function showWork(id){
  selected=id;
@@ -37,6 +86,10 @@ function showWork(id){
  for(const b of $('works').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.appId===id));
  detail.replaceChildren(el('h2',row.title),el('p',states[row.status]||row.status),el('p','作品版 '+row.revision+' ／ 操作版 '+row.version+' ／ '+(row.visible?'模擬掲載中':'非掲載'),'muted'));
  const actions=(policy[session.actor.role]||{})[row.status]||[];
+ const pendingRequest=(row.requests||[]).some(q=>q.status==='open');
+ const blocked=action=>(row.urgent&&['start','check','candidate','publish','update'].includes(action))||(pendingRequest&&['candidate','publish','update'].includes(action));
+ if(row.urgent)detail.append(el('p','優先相談が未対応です。停止・撤回後に対応済みとして記録してください。','notice'));
+ if(pendingRequest)detail.append(el('p','作者の依頼が未対応です。掲載・更新の前に処理してください。','muted'));
  const actionBox=el('div',undefined,'actions');
  if(actions.includes('submit')){
   detail.append(el('h3','自己申告（架空）'));
@@ -47,28 +100,31 @@ function showWork(id){
  }else if(session.actor.role==='reviewer'&&row.status==='reviewing'){
   const keys=row.checks||[];
   detail.append(el('h3','審査証跡の確認（架空）'),el('p',keys.length+' / '+session.definitions.gates.length+' 項目','muted'));
-  for(const g of session.definitions.gates)checkbox(detail,g.label,'gate-'+g.key,keys.includes(g.key),input=>move(row,'check',{gate:g.key,checked:input.checked}));
+  for(const g of session.definitions.gates){const input=checkbox(detail,g.label,'gate-'+g.key,keys.includes(g.key),input=>move(row,'check',{gate:g.key,checked:input.checked}));input.disabled=!!blocked('check');}
  }
  for(const action of actions.filter(x=>x!=='submit')){
   if(action==='publish'){
    const b=button(actionLabels[action],()=>move(row,action,{explicit:true}),{id:'action-publish',disabled:true});
-   checkbox(detail,'作品版 '+row.revision+' と15項目の架空証跡を確認し、模擬掲載を明示承認します。','explicit-confirm',false,input=>{b.disabled=!input.checked;});
+   checkbox(detail,'作品版 '+row.revision+' と15項目の架空証跡を確認し、模擬掲載を明示承認します。','explicit-confirm',false,input=>{b.disabled=!!blocked(action)||!input.checked;});
    actionBox.append(b);
-  }else actionBox.append(button(actionLabels[action],()=>move(row,action),{id:'action-'+action,disabled:action==='candidate'&&(row.checks||[]).length!==session.definitions.gates.length,secondary:['changes','reject','suspend','update','withdraw'].includes(action)}));
+  }else actionBox.append(button(actionLabels[action],()=>move(row,action),{id:'action-'+action,disabled:!!blocked(action)||(action==='candidate'&&(row.checks||[]).length!==session.definitions.gates.length),secondary:['changes','reject','suspend','update','withdraw'].includes(action)}));
  }
  if(!actions.length)detail.append(el('p','この役割で実行できる操作はありません。','muted'));
  if(session.actor.role!=='author'&&row.approval)detail.append(el('p','承認済み版：'+row.approval.revision+'（架空）','muted'));
- detail.append(actionBox);
+ detail.append(actionBox);renderCases(row,detail);
 }
 function renderWorks(){
  const list=$('works');list.replaceChildren();
- for(const w of works){const b=button(w.title+' ｜ '+(states[w.status]||w.status),()=>showWork(w.appId),{pressed:w.appId===selected});b.dataset.appId=w.appId;list.append(b);}
+ const priority=w=>w.urgent?0:(w.requests||[]).some(q=>q.status==='open')?1:['submitted','reviewing','approved_candidate','changes_requested'].includes(w.status)?2:3;
+ const ordered=[...works].sort((a,b)=>priority(a)-priority(b));
+ for(const w of ordered){const b=button(w.title+' ｜ '+(states[w.status]||w.status)+(w.urgent?' ｜ 優先相談あり':(w.requests||[]).some(q=>q.status==='open')?' ｜ 作者依頼あり':''),()=>showWork(w.appId),{pressed:w.appId===selected});b.dataset.appId=w.appId;list.append(b);}
  if(!works.length){list.append(el('p','対象作品なし'));$('detail').replaceChildren();return;}
  if(!works.some(w=>w.appId===selected))selected=works[0].appId;showWork(selected);
 }
 async function loadWorks(){
  const data=await api('/private/works');
  works=data.works;renderWorks();
+ if(session.actor.role!=='author')await loadSummary();
 }
 async function move(row,action,extra={}){
  await privateRun(async()=>{
@@ -79,6 +135,13 @@ async function move(row,action,extra={}){
   setMessage('架空操作を反映しました。');
   const n=$('detail').querySelector('h2');if(n){n.tabIndex=-1;n.focus({preventScroll:true});}
  });
+}
+async function loadSummary(){
+ const s=await api('/private/summary');$('summary-panel').hidden=false;$('summary').replaceChildren();
+ for(const [label,n] of [['掲載中',s.visible],['申請済み',s.statusCounts.submitted],['審査中',s.statusCounts.reviewing],['承認待ち',s.statusCounts.approved_candidate],['優先相談',s.urgent],['通常相談',s.normal],['作者依頼',s.requests]]){
+  const card=el('div',undefined,'summary-item');card.append(el('span',label),el('strong',String(n)));$('summary').append(card);
+ }
+ $('summary').append(el('p','訪問・送客：未計測','muted'));
 }
 async function loadAudit(){
  if(session.actor.role==='author')return;
@@ -106,7 +169,7 @@ $('login-form').addEventListener('submit',async event=>{
   if(! $('audit-panel').hidden)await loadAudit();setMessage('架空台帳に接続しました。');$('identity').tabIndex=-1;$('identity').focus();
  });
 });
-$('refresh').addEventListener('click',()=>privateRun(async()=>{await loadWorks();await refreshPublic();setMessage('現在の状態を取得しました。');}));
+$('refresh').addEventListener('click',()=>privateRun(async()=>{await loadWorks();await refreshPublic();if(session.actor.role!=='author')await loadAudit();setMessage('現在の状態を取得しました。');}));
 $('logout').addEventListener('click',()=>{if(busy)return;resetSession();setMessage('画面から退出しました。');$('credential').focus();});
 $('revoke').addEventListener('click',()=>privateRun(async()=>{await api('/private/revoke',{});resetSession();setMessage('試験資格を失効しました。');$('credential').focus();}));
 $('audit-refresh').addEventListener('click',()=>privateRun(loadAudit));

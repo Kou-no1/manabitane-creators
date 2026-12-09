@@ -20,7 +20,7 @@ export function caseCommand(r,actor,body){
  if(!Object.hasOwn(CASE_ROLES,action))return null;
  if(actor.role!==CASE_ROLES[action])fail(403,'role forbidden');
  const incidents=clone(r.incidents||[]),requests=clone(r.requests||[]);
- let next={...r},changed=false;
+ let next={...r};
  if(action==='report'){
   if(!exact(body,[...base,'type'])||!Object.hasOwn(REPORT_TYPES,body.type))fail(400,'invalid report');
   if(r.status!=='published'||incidents.length>=20||incidents.some(i=>i.type===body.type&&i.status==='open'))fail(409,'report unavailable or duplicate');
@@ -50,7 +50,7 @@ export function caseCommand(r,actor,body){
    const moved=reviewMove(r,target);
    if(!moved)fail(409,'invalid request transition');
    next={...r,...moved,evidence:{},declaration:target==='update'?null:r.declaration};
-   q.status='processed';changed=true;
+   q.status='processed';
   }
  }
  return {...next,incidents,requests,version:r.version+1};
