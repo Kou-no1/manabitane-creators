@@ -2,7 +2,8 @@
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {GATES,LABELS} from './demo-review.mjs';
-import {INTAKE_SECTIONS} from './operations-demo.mjs';
+import {INTAKE_SECTIONS,REPORT_TYPES} from './operations-demo.mjs';
+import {AUTHOR_REQUESTS} from './operations-dashboard.mjs';
 const JSON_LIMIT=4096;
 function problem(status,message){return Object.assign(new Error(message),{status});}
 function json(res,status,body){
@@ -48,9 +49,10 @@ export function createPilotHttp(ledger){
    if(method==='GET'&&SHELL_FILES.has(p))return serveShell(res,p);
    if(method==='GET'&&p==='/private/session'){
     const actor=ledger.authenticate(token);if(!actor)throw problem(401,'authentication required');
-    return json(res,200,{mode:'fictional',actor,definitions:actor.role==='author'?{declarations:INTAKE_SECTIONS}:actor.role==='reviewer'?{gates:GATES.map((key,i)=>({key,label:LABELS[i]}))}:{}});
+    return json(res,200,{mode:'fictional',actor,definitions:actor.role==='author'?{declarations:INTAKE_SECTIONS,requestTypes:AUTHOR_REQUESTS}:actor.role==='reviewer'?{gates:GATES.map((key,i)=>({key,label:LABELS[i]})),reportTypes:REPORT_TYPES}:{}});
    }
    if(method==='GET'&&p==='/private/works')return json(res,200,{mode:'fictional',works:ledger.myWorks(token)});
+   if(method==='GET'&&p==='/private/summary')return json(res,200,ledger.operationsSummary(token));
    if(method==='GET'&&p==='/private/audit')return json(res,200,{mode:'fictional',events:ledger.auditLog(token)});
    const workMatch=p.match(/^\/private\/works\/(demo-[a-z0-9-]{1,64})$/);
    if(workMatch&&method==='GET')return json(res,200,{mode:'fictional',work:ledger.getWork(token,workMatch[1])});

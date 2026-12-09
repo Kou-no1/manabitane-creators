@@ -2,6 +2,7 @@
 import {createHash,randomBytes} from 'node:crypto';
 import {GATES,demoFixture,initReviewBook,makePendingFixture,reviewMove,reviewCheck,mockVisible,demoProjection} from './demo-review.mjs';
 import {INTAKE_KEYS} from './operations-demo.mjs';
+import {CASE_ROLES,hasUrgent,hasOpenRequest,caseRows,caseCommand} from './pilot-cases.mjs';
 
 const clone=v=>structuredClone(v);
 const digest=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -11,7 +12,7 @@ const fields=(body,keys)=>plain(body)&&Object.keys(body).length===keys.length&&k
 const positive=n=>Number.isSafeInteger(n)&&n>0;
 const allIntake=v=>Array.isArray(v)&&v.length===INTAKE_KEYS.length&&new Set(v).size===v.length&&INTAKE_KEYS.every(k=>v.includes(k));
 const policy={draft:['submit'],submitted:['start'],reviewing:['check','candidate','changes','reject'],changes_requested:['submit'],approved_candidate:['publish','start'],published:['suspend','update','withdraw'],suspended:['start','withdraw'],withdrawn:[],rejected:[]};
-const roles={submit:'author',start:'reviewer',check:'reviewer',candidate:'reviewer',changes:'reviewer',reject:'reviewer',publish:'approver',suspend:'approver',update:'approver',withdraw:'approver'};
+const roles={...CASE_ROLES,submit:'author',start:'reviewer',check:'reviewer',candidate:'reviewer',changes:'reviewer',reject:'reviewer',publish:'approver',suspend:'approver',update:'approver',withdraw:'approver'};
 const seedEvidence=(id,revision)=>Object.fromEntries(GATES.map(k=>[k,{ref:'mock-seed:'+id+':'+k,revision,reviewer:'mock-seed-reviewer',mode:'fictional'}]));
 function currentPublic(app,record){
  const a=demoProjection([app],{[app.appId]:record})[0];
@@ -40,7 +41,7 @@ export function createPilotLedger(catalog,{replay=[],persist=null}={}){
  let sequence=0,journal=[],replaying=true,faulted=false;
  function healthy(){if(faulted)throw statusError(503,'ledger storage unavailable');}
  for(const a of apps){
-  const base=book[a.appId],record={...base,version:1,evidence:base.status==='published'?seedEvidence(a.appId,base.revision):{},declaration:null};
+  const base=book[a.appId],record={...base,version:1,incidents:[],requests:[],evidence:base.status==='published'?seedEvidence(a.appId,base.revision):{},declaration:null};
   if(base.status==='published')record.approval={...base.approval,approver:'mock-seed-approver',contentDigest:currentPublic(a,record),evidenceDigest:evidenceDigest(record)};
   records.set(a.appId,record);
  }
@@ -65,8 +66,8 @@ export function createPilotLedger(catalog,{replay=[],persist=null}={}){
  function authorRow(a,r){return {appId:a.appId,title:a.title,revision:r.revision,version:r.version,status:r.status,visible:boundVisible(a,r),declared:r.declaration!==null};}
  function privateRow(actor,a,r){
   const base=authorRow(a,r);
-  if(actor.role==='author')return base;
-  return {...base,evidence:clone(r.evidence),checks:[...r.checks],declaration:clone(r.declaration),approval:clone(r.approval)};
+  if(actor.role==='author')return {...base,...caseRows(r,actor.role)};
+  return {...base,...caseRows(r,actor.role),evidence:clone(r.evidence),checks:[...r.checks],declaration:clone(r.declaration),approval:clone(r.approval)};
  }
  function myWorks(token){
   const actor=actorRequired(token);
@@ -92,10 +93,16 @@ export function createPilotLedger(catalog,{replay=[],persist=null}={}){
   if(a.ownerType!=='creator'||!owned(actor,a))throw statusError(404,'not found');
   if(!plain(body)||!Object.hasOwn(roles,body.action)||!positive(body.expectedVersion))throw statusError(400,'invalid command');
   const action=body.action;
-  const expected=action==='submit'?['action','expectedVersion','declarations']:action==='check'?['action','expectedVersion','gate','checked']:action==='publish'?['action','expectedVersion','explicit']:['action','expectedVersion'];
-  if(!fields(body,expected))throw statusError(400,'invalid command fields');
   if(actor.role!==roles[action])throw statusError(403,'role forbidden');
   if(r.version!==body.expectedVersion)throw statusError(409,'stale version');
+  if(Object.hasOwn(CASE_ROLES,action)){
+   const next=caseCommand(r,actor,body);
+   return commit(actor,a,r,next,body);
+  }
+  if(hasUrgent(r)&&['start','check','candidate','publish','update'].includes(action))throw statusError(409,'urgent case pending');
+  if(hasOpenRequest(r)&&['candidate','publish','update'].includes(action))throw statusError(409,'author request pending');
+  const expected=action==='submit'?['action','expectedVersion','declarations']:action==='check'?['action','expectedVersion','gate','checked']:action==='publish'?['action','expectedVersion','explicit']:['action','expectedVersion'];
+  if(!fields(body,expected))throw statusError(400,'invalid command fields');
   if(!policy[r.status]?.includes(action))throw statusError(409,'invalid transition');
   let next,evidence=clone(r.evidence),declaration=clone(r.declaration);
   if(action==='submit'){
@@ -115,8 +122,12 @@ export function createPilotLedger(catalog,{replay=[],persist=null}={}){
   if(!next)throw statusError(409,'transition refused');
   if(['submitted','reviewing','changes_requested','suspended','withdrawn','rejected'].includes(next.status)&&action!=='check')evidence={};
   if(next.revision!==r.revision)declaration=null;
-  const newRecord={...next,version:r.version+1,evidence,declaration};
+  const newRecord={...next,version:r.version+1,evidence,declaration,incidents:clone(r.incidents),requests:clone(r.requests)};
   if(action==='publish')newRecord.approval={...newRecord.approval,approver:actor.id,contentDigest:currentPublic(a,newRecord),evidenceDigest:evidenceDigest(newRecord)};
+  return commit(actor,a,r,newRecord,body);
+ }
+ function commit(actor,a,r,newRecord,body){
+  const id=a.appId,action=body.action;
   const event={actorId:actor.id,appId:id,body:clone(body)};
   if(journal.length>=2000)throw statusError(409,'fictional journal limit reached');
   const proposed=[...journal,event];
@@ -134,6 +145,13 @@ export function createPilotLedger(catalog,{replay=[],persist=null}={}){
   if(!['reviewer','approver'].includes(actor.role))throw statusError(403,'role forbidden');
   return clone(audit);
  }
+ function operationsSummary(token){
+  const actor=actorRequired(token);
+  if(!['reviewer','approver'].includes(actor.role))throw statusError(403,'role forbidden');
+  const rows=apps.filter(a=>a.ownerType==='creator').map(a=>({a,r:records.get(a.appId)}));
+  const statusCounts=Object.fromEntries(Object.keys(policy).map(k=>[k,rows.filter(x=>x.r.status===k).length]));
+  return {mode:'fictional',scope:'current-ledger',total:rows.length,visible:rows.filter(x=>boundVisible(x.a,x.r)).length,statusCounts,urgent:rows.reduce((n,x)=>n+x.r.incidents.filter(i=>i.status==='open'&&i.priority==='urgent').length,0),normal:rows.reduce((n,x)=>n+x.r.incidents.filter(i=>i.status==='open'&&i.priority==='normal').length,0),requests:rows.reduce((n,x)=>n+x.r.requests.filter(q=>q.status==='open').length,0),visits:null,outboundClicks:null};
+ }
  function revoke(token){
   const actor=actorRequired(token);sessions.delete(digest(token));return {revoked:true,role:actor.role};
  }
@@ -142,5 +160,5 @@ export function createPilotLedger(catalog,{replay=[],persist=null}={}){
   move(tokens[event.actorId],event.appId,event.body);
  }
  replaying=false;
- return {tokens:Object.freeze({...tokens}),authenticate,myWorks,getWork,publicList,publicWork,publicAuthors,move,auditLog,revoke,journalSnapshot:()=>{healthy();return clone(journal);}};
+ return {tokens:Object.freeze({...tokens}),authenticate,myWorks,getWork,publicList,publicWork,publicAuthors,move,auditLog,operationsSummary,revoke,journalSnapshot:()=>{healthy();return clone(journal);}};
 }
