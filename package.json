@@ -1,6 +1,6 @@
 {
   "name": "manabitane-creators",
-  "version": "0.1.19",
+  "version": "0.1.20",
   "private": true,
   "type": "module",
   "engines": {
@@ -17,6 +17,7 @@
     "preview:media": "node scripts/build-media-preview.mjs",
     "qa:media": "node scripts/build-media-preview.mjs --qa",
     "pilot:local": "node scripts/pilot-local.mjs",
-    "qa:pilot": "node scripts/browser-pilot.mjs"
+    "qa:pilot": "node scripts/browser-pilot.mjs",
+    "audit:crosswalk": "node scripts/audit-crosswalk.mjs"
   }
 }

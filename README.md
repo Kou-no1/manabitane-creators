@@ -72,3 +72,6 @@ Node 20以降で `node scripts/build-static-preview.mjs` を実行し、`dist/st
 
 ## v0.1.19
 架空の静的紹介に単元別ページと教材別の学び方提案を追加。`npm run preview:build` でローカル生成。SEO用の見本で、実公開・正式単元照合ではない。[仕様](docs/STATIC_PREVIEW.md)
+
+## v0.1.20
+実教材のローカル資料照合・版確認のCLIを追加。正式配当・掲載承認なし。[仕様](docs/CURRICULUM_CROSSWALK.md)
