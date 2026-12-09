@@ -62,6 +62,7 @@ export function openPilotStore(directory,catalog,{initialEvents=null}={}){
   if(created){
    events=initialEvents===null?[]:structuredClone(initialEvents);
    createPilotLedger(catalog,{replay:events});
+   if(events.length)atomicFile(dir,'backup.json',encode(catalog,events));
    atomicFile(dir,'current.json',encode(catalog,events));
   }else{
    assert(initialEvents===null,'cannot seed an existing store');
@@ -98,9 +99,10 @@ export function createStoredPilotLedger(catalog,store){
  const ledger=createPilotLedger(catalog,{replay:store.events(),persist:events=>store.persist(events)});
  if(store.restored){
   // Even a valid old backup may predate a suspension. Never resume Creator publication automatically.
-  const approver=ledger.tokens['mock-approver'];
+  const approver=ledger.tokens['mock-approver'],reviewer=ledger.tokens['mock-reviewer'];
   for(const row of ledger.myWorks(approver)){
    if(row.status==='published')ledger.move(approver,row.appId,{action:'suspend',expectedVersion:row.version});
+   else if(row.status==='approved_candidate')ledger.move(reviewer,row.appId,{action:'start',expectedVersion:row.version});
   }
  }
  return ledger;

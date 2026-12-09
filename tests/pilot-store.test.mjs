@@ -70,3 +70,22 @@ test('older checkpoint versus newer backup rejected',()=>fixture(dir=>{
 test('persisted journal contains fixed actions, no bearer token',()=>fixture(dir=>{
  const st=openPilotStore(dir,catalog);try{const s=createStoredPilotLedger(catalog,st);cmd(s,science,id,'submit',{declarations:INTAKE_KEYS});const raw=fs.readFileSync(path.join(dir,'current.json'),'utf8');assert.ok(raw.includes('mock-author-demo-science'));assert.ok(!raw.includes(s.tokens[science]));assert.equal(st.events().length,1);}finally{st.close();}
 }));
+
+
+test('restored approval candidate must redo review before publication',()=>fixture(dir=>{
+ let st=openPilotStore(dir,catalog),s=createStoredPilotLedger(catalog,st);
+ cmd(s,science,id,'submit',{declarations:INTAKE_KEYS});cmd(s,reviewer,id,'start');
+ for(const gate of GATES)cmd(s,reviewer,id,'check',{gate,checked:true});cmd(s,reviewer,id,'candidate');st.close();
+ st=openPilotStore(dir,catalog);try{
+  s=createStoredPilotLedger(catalog,st);const r=s.getWork(s.tokens[reviewer],id);
+  assert.equal(r.status,'reviewing');assert.equal(r.checks.length,0);assert.equal(r.approval,null);
+  fail(()=>cmd(s,approver,id,'publish',{explicit:true}),409);
+ }finally{st.close();}
+}));
+test('nonempty recovery seed remains reopenable even without new operations',()=>fixture((dir,root)=>{
+ const st=openPilotStore(dir,catalog),s=createStoredPilotLedger(catalog,st);
+ cmd(s,science,id,'submit',{declarations:INTAKE_KEYS});st.close();
+ const journal=JSON.parse(fs.readFileSync(path.join(dir,'current.json'),'utf8')).events;
+ const recoveredPath=path.join(root,'recovered');const restored=openPilotStore(recoveredPath,catalog,{initialEvents:journal});restored.close();
+ const reopened=openPilotStore(recoveredPath,catalog);try{assert.deepEqual(reopened.events(),journal);}finally{reopened.close();}
+}));

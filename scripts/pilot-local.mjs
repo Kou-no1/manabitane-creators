@@ -25,7 +25,7 @@ try{
  console.log('FICTIONAL LOOPBACK REHEARSAL ONLY. Never enter actual data.');
  console.log('Open local management screen: '+base+'/');
  console.log(store?'Local fictional journal: '+store.directory:'Memory-only mode. State discarded at exit.');
- if(store?.restored)console.log('Recovery safety hold: previously published Creators works require renewed review/approval.');
+ if(store?.restored)console.log('Recovery safety hold: published and approval-candidate Creators works require renewed review/approval.');
  console.log('Ephemeral rehearsal credentials (local console only; do not share or commit):');
  for(const [actor,token] of Object.entries(ledger.tokens))console.log(actor+' '+token);
  let exiting=false;const shutdown=async()=>{if(exiting)return;exiting=true;try{await api.close();}finally{store?.close();}process.exit(0);};
