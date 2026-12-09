@@ -24,3 +24,6 @@ jobs:
         run: npm test
       - name: Browser route smoke (fictional only)
         run: npm run qa:browser
+
+      - name: Actual viewport and interaction regression (fictional only)
+        run: npm run qa:interactions

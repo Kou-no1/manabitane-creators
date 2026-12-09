@@ -1,6 +1,6 @@
 {
   "name": "manabitane-creators",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "private": true,
   "type": "module",
   "engines": {
@@ -12,6 +12,7 @@
     "preview:approved": "node scripts/build-static-preview.mjs --scenario=approved",
     "preview:stopped": "node scripts/build-static-preview.mjs --scenario=stopped",
     "audit:curriculum": "node scripts/audit-curriculum.mjs",
-    "qa:browser": "node scripts/browser-smoke.mjs"
+    "qa:browser": "node scripts/browser-smoke.mjs",
+    "qa:interactions": "node scripts/browser-interactions.mjs"
   }
 }
