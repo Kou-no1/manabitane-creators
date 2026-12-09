@@ -6,7 +6,7 @@ const html=readFileSync(new URL('../demo/index.html',import.meta.url),'utf8');
 const catalog=JSON.parse(html.match(/<script[^>]*type="application\/json"[^>]*>([\s\S]*?)<\/script>/)[1]);
 const ledger=createPilotLedger(catalog),api=createPilotHttp(ledger),base=await api.listen();
 console.log('FICTIONAL LOOPBACK REHEARSAL ONLY. No actual identities, external connections or storage.');
-console.log(base);
+console.log('Open this local management rehearsal in your browser: '+base+'/');
 console.log('Ephemeral rehearsal credentials (local console only; do not share or commit):');
 for(const [actor,token] of Object.entries(ledger.tokens))console.log(actor+' '+token);
 console.log('GET /catalog, /authors; authenticated /private/works and /private/audit. Ctrl+C to discard all state.');

@@ -1,10 +1,20 @@
 // Local HTTP contract rehearsal. No public bind, no CORS, no user account or database.
 import {createServer} from 'node:http';
+import {readFileSync} from 'node:fs';
+import {GATES,LABELS} from './demo-review.mjs';
+import {INTAKE_SECTIONS} from './operations-demo.mjs';
 const JSON_LIMIT=4096;
 function problem(status,message){return Object.assign(new Error(message),{status});}
 function json(res,status,body){
  res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store, max-age=0','Pragma':'no-cache','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow, noarchive','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'"});
  res.end(JSON.stringify(body));
+}
+const SHELL_FILES=new Map([['/',['index.html','text/html; charset=utf-8']],['/pilot.css',['pilot.css','text/css; charset=utf-8']],['/pilot.js',['pilot.js','application/javascript; charset=utf-8']]]);
+function serveShell(res,p){
+ const [file,type]=SHELL_FILES.get(p);
+ const data=readFileSync(new URL('../pilot/'+file,import.meta.url));
+ res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store, max-age=0','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow, noarchive','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"});
+ res.end(data);
 }
 function bearer(req){
  const value=req.headers.authorization;
@@ -23,7 +33,9 @@ export function createPilotHttp(ledger){
   try{
    const addr=server.address();
    if(!addr||typeof addr==='string'||req.headers.host!=='127.0.0.1:'+addr.port)throw problem(403,'loopback host required');
-   if(req.headers.origin||req.headers['sec-fetch-site']==='cross-site')throw problem(403,'browser cross-origin calls disabled');
+   const origin='http://127.0.0.1:'+addr.port;
+   const site=req.headers['sec-fetch-site'];
+   if((req.headers.origin&&req.headers.origin!==origin)||(site&&!['same-origin','none'].includes(site)))throw problem(403,'browser cross-origin calls disabled');
    if(!req.url?.startsWith('/')||req.url.startsWith('//'))throw problem(400,'invalid URL');
    const url=new URL(req.url,'http://127.0.0.1'),p=url.pathname;
    if([...url.searchParams.keys()].some(k=>k!=='audience')||url.searchParams.getAll('audience').length>1)throw problem(400,'invalid query');
@@ -33,6 +45,11 @@ export function createPilotHttp(ledger){
    const publicMatch=p.match(/^\/catalog\/(demo-[a-z0-9-]{1,64})$/);
    if(method==='GET'&&publicMatch){const a=ledger.publicWork(publicMatch[1],audience);return json(res,a?200:404,a?{mode:'fictional',item:a}:{error:'not found'});}
    if(url.search)throw problem(400,'private endpoint query not supported');
+   if(method==='GET'&&SHELL_FILES.has(p))return serveShell(res,p);
+   if(method==='GET'&&p==='/private/session'){
+    const actor=ledger.authenticate(token);if(!actor)throw problem(401,'authentication required');
+    return json(res,200,{mode:'fictional',actor,definitions:actor.role==='author'?{declarations:INTAKE_SECTIONS}:actor.role==='reviewer'?{gates:GATES.map((key,i)=>({key,label:LABELS[i]}))}:{}});
+   }
    if(method==='GET'&&p==='/private/works')return json(res,200,{mode:'fictional',works:ledger.myWorks(token)});
    if(method==='GET'&&p==='/private/audit')return json(res,200,{mode:'fictional',events:ledger.auditLog(token)});
    const workMatch=p.match(/^\/private\/works\/(demo-[a-z0-9-]{1,64})$/);
