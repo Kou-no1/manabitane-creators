@@ -29,14 +29,16 @@ function evidenceComplete(record){
 function boundVisible(app,record){
  return !!record&&mockVisible(app,{[app.appId]:record})&&evidenceComplete(record)&&record.approval?.contentDigest===currentPublic(app,record)&&record.approval?.evidenceDigest===evidenceDigest(record)&&record.approval?.revision===record.revision;
 }
-export function createPilotLedger(catalog){
+export function createPilotLedger(catalog,{replay=[],persist=null}={}){
+ if(!Array.isArray(replay)||replay.length>2000||(persist!==null&&typeof persist!=='function'))throw statusError(400,'invalid journal options');
  if(catalog?.demo!==true||catalog.schemaVersion!==1||!Array.isArray(catalog.items)||catalog.items.length!==10||!Array.isArray(catalog.creators))throw statusError(400,'fictional catalog required');
  const pending=makePendingFixture(catalog),apps=clone([...catalog.items,pending]);
  if(apps.some(a=>!demoFixture(a)))throw statusError(400,'fictional fixtures only');
  const authors=new Map(catalog.creators.filter(c=>/^demo-[a-z0-9-]+$/.test(c.id)&&typeof c.displayName==='string'&&c.displayName.includes('架空')).map(c=>[c.id,{id:c.id,displayName:c.displayName}]));
  if(apps.some(a=>!authors.has(a.creatorId)))throw statusError(400,'fictional authors only');
  const book=initReviewBook(apps,pending.appId),records=new Map(),sessions=new Map(),audit=[];
- let sequence=0;
+ let sequence=0,journal=[],replaying=true,faulted=false;
+ function healthy(){if(faulted)throw statusError(503,'ledger storage unavailable');}
  for(const a of apps){
   const base=book[a.appId],record={...base,version:1,evidence:base.status==='published'?seedEvidence(a.appId,base.revision):{},declaration:null};
   if(base.status==='published')record.approval={...base.approval,approver:'mock-seed-approver',contentDigest:currentPublic(a,record),evidenceDigest:evidenceDigest(record)};
@@ -57,7 +59,7 @@ export function createPilotLedger(catalog){
   const hash=digest(token),actor=sessions.get(hash);
   return actor?clone(actor):null;
  }
- function actorRequired(token){const actor=authenticate(token);if(!actor)throw statusError(401,'authentication required');return actor;}
+ function actorRequired(token){healthy();const actor=authenticate(token);if(!actor)throw statusError(401,'authentication required');return actor;}
  function item(id){const a=apps.find(x=>x.appId===id);if(!a)throw statusError(404,'not found');return a;}
  function owned(actor,a){return actor.role!=='author'||(a.ownerType==='creator'&&actor.creatorId===a.creatorId);}
  function authorRow(a,r){return {appId:a.appId,title:a.title,revision:r.revision,version:r.version,status:r.status,visible:boundVisible(a,r),declared:r.declaration!==null};}
@@ -76,6 +78,7 @@ export function createPilotLedger(catalog){
   return privateRow(actor,a,records.get(id));
  }
  function publicList(audience='child'){
+  healthy();
   if(!['child','parent','teacher'].includes(audience))throw statusError(400,'invalid audience');
   return apps.filter(a=>a.audiences.includes(audience)&&boundVisible(a,records.get(a.appId))).flatMap(a=>demoProjection([a],{[a.appId]:records.get(a.appId)}));
  }
@@ -114,6 +117,14 @@ export function createPilotLedger(catalog){
   if(next.revision!==r.revision)declaration=null;
   const newRecord={...next,version:r.version+1,evidence,declaration};
   if(action==='publish')newRecord.approval={...newRecord.approval,approver:actor.id,contentDigest:currentPublic(a,newRecord),evidenceDigest:evidenceDigest(newRecord)};
+  const event={actorId:actor.id,appId:id,body:clone(body)};
+  if(journal.length>=2000)throw statusError(409,'fictional journal limit reached');
+  const proposed=[...journal,event];
+  if(!replaying&&persist){
+   try{persist(clone(proposed));}
+   catch{faulted=true;throw statusError(503,'ledger storage unavailable');}
+  }
+  journal=proposed;
   records.set(id,newRecord);
   audit.push({seq:++sequence,actorId:actor.id,role:actor.role,appId:id,action,from:r.status,to:newRecord.status,revision:newRecord.revision,version:newRecord.version,mode:'fictional'});
   return privateRow(actor,a,newRecord);
@@ -126,5 +137,10 @@ export function createPilotLedger(catalog){
  function revoke(token){
   const actor=actorRequired(token);sessions.delete(digest(token));return {revoked:true,role:actor.role};
  }
- return {tokens:Object.freeze({...tokens}),authenticate,myWorks,getWork,publicList,publicWork,publicAuthors,move,auditLog,revoke};
+ for(const event of replay){
+  if(!fields(event,['actorId','appId','body'])||!Object.hasOwn(tokens,event.actorId))throw statusError(400,'invalid journal actor');
+  move(tokens[event.actorId],event.appId,event.body);
+ }
+ replaying=false;
+ return {tokens:Object.freeze({...tokens}),authenticate,myWorks,getWork,publicList,publicWork,publicAuthors,move,auditLog,revoke,journalSnapshot:()=>{healthy();return clone(journal);}};
 }

@@ -1,6 +1,6 @@
 # まなびたね Creators / 開発ブランチ
 
-Phase 1.15 / v0.1.15 — 開発用。GitHub Pages・自動デプロイなし。本番公開・外部募集・実データ掲載は未承認。
+Phase 1.16 / v0.1.16 — 開発用。GitHub Pages・自動デプロイなし。本番公開・外部募集・実データ掲載は未承認。
 
 - demo/index.html: 前回の架空カタログ・学年検索・詳細・作者ページの操作試作
 - demo/review.html: 同一タブの統合審査デモへの案内（認証・実台帳なし）
@@ -60,3 +60,6 @@ Node 20以降で `node scripts/build-static-preview.mjs` を実行し、`dist/st
 
 ## v0.1.15
 `npm run pilot:local` のコンソールに表示されるローカルURLから架空の役割別管理画面を試せます。[管理画面仕様](docs/PILOT_UI.md)。本番認証や永続台帳ではありません。
+
+## v0.1.16
+`npm run pilot:local -- --persistent` で架空履歴のみローカル保存。`--recover-backup` は別フォルダーへの復元練習。復元時はCreators掲載を安全保留。 [保存・復元仕様](docs/PILOT_STORAGE.md)。実台帳ではありません。
