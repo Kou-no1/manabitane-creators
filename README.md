@@ -1,6 +1,6 @@
 # まなびたね Creators / 開発ブランチ
 
-Phase 1.7 / v0.1.7 — 開発用。GitHub Pages・自動デプロイなし。本番公開・外部募集・実データ掲載は未承認。
+Phase 1.8 / v0.1.8 — 開発用。GitHub Pages・自動デプロイなし。本番公開・外部募集・実データ掲載は未承認。
 
 - demo/index.html: 前回の架空カタログ・学年検索・詳細・作者ページの操作試作
 - demo/review.html: 同一タブの統合審査デモへの案内（認証・実台帳なし）
@@ -30,3 +30,6 @@ Node 20以降で `node scripts/build-static-preview.mjs` を実行し、`dist/st
 
 ## v0.1.7
 先生→Creator Studio→「紹介原稿」「媒体別パック」「素材準備」。7枠のチェックは練習のみ。 [QA・素材仕様](docs/STUDIO_ASSETS_QA.md)
+
+## v0.1.8
+先生→作品紹介申請（3段階の架空自己申告）→審査室。先生・保護者→架空相談→審査室（優先案件・停止対応）。同一タブのメモリ内だけで操作。実データ・認証・外部送信なし。[運営設計](docs/OPERATIONS_DESIGN.md)
