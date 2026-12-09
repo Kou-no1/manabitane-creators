@@ -42,3 +42,5 @@ Node 20以降で `node scripts/build-static-preview.mjs` を実行し、`dist/st
 
 ## v0.1.11
 目的別トップ導線、選択条件の個別解除、高コントラスト・文字拡大の試作、確認済み架空素材のみ表示する契約。実素材は未取得。 [仕様と検証](docs/LANDING_MEDIA.md)
+
+開発QA：`npm test` / `npm run qa:browser`（Chrome/Chromium必須）。GitHub Actionsは開発ブランチのテスト専用で配信しません。

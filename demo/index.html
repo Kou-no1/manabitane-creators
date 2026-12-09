@@ -160,7 +160,7 @@ function landingMarkup(f){
  return '<section class="landing-shortcuts" aria-label="学びの目的から探す"><div class="sectiontop"><div><p class="stepnum">学びの入口</p><h2>今日は何をしたい？</h2></div></div><div class="landing-grid">'+cards.map(x=>'<button class="landing-path" data-learning-path="'+E(x.id)+'"><span class="path-symbol" aria-hidden="true">'+E({first:'基本',practice:'復習',explore:'探究',lesson:'授業',tool:'準備'}[x.id])+'</span><span class="path-content"><strong>'+E(x.title)+'</strong><small>'+E(x.sub)+'</small><span class="path-count">'+x.count+'件の架空教材</span></span><span aria-hidden="true" class="path-arrow">→</span></button>').join('')+'</div><p class="info">選んだ目的・学年に合う架空作品へ移動します。0件は未掲載を示します。</p></section>';
 }
 function filterSummaryMarkup(f){
- const unitsById=Object.fromEntries(items.flatMap(a=>a.alignments).map(t=>[t.unitId,t.childTitle||t.unitTitle]));
+ const unitsById=Object.fromEntries(items.flatMap(a=>a.alignments).filter(t=>(!f.grade||t.grade===f.grade)&&(!f.subject||t.subject===f.subject)).map(t=>[t.unitId,f.role==='child'?(t.childTitle||t.unitTitle):t.unitTitle]));
  const active=activeFilterLabels(f,{grade:G,unit:unitsById,purpose:P,owner:{original:'Originals',creator:'Creators'},device:D,price:{free:'無料'},login:{none:'登録なし'}});
  return active.length?'<div class="active-filters" aria-label="選択中の条件">'+active.map(x=>'<button data-clear-filter="'+E(x.key)+'" aria-label="'+E(x.label+'を解除')+'">'+E(x.label)+' <span aria-hidden="true">×</span></button>').join('')+'<button class="quiet" data-action="clear">条件をすべて外す</button></div>':'<p class="info active-filters">条件を選んで、自分に合う教材を探せます。</p>';
 }

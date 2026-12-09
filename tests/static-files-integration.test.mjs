@@ -1,0 +1,41 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {GATES,makePendingFixture,initReviewBook,reviewMove,reviewCheck} from '../src/demo-review.mjs';
+import {buildStaticPreview} from '../src/static-preview.mjs';
+import {replacePreview} from '../src/preview-writer.mjs';
+const html=fs.readFileSync(new URL('../demo/index.html',import.meta.url),'utf8');
+const catalog=JSON.parse(html.match(/<script[^>]*type="application\/json"[^>]*>([\s\S]*?)<\/script>/)[1]);
+test('actual generated preview lifecycle on temporary filesystem',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'creators-preview-qa-'));
+ try{
+  const p=makePendingFixture(catalog);
+  const book=initReviewBook([...catalog.items,p],p.appId);
+  const initial=buildStaticPreview(catalog,book);
+  const out=replacePreview(root,initial.files).directory;
+  const pendingPath=path.join(out,'apps',p.slug,'index.html');
+  assert.equal(initial.visibleCount,10);
+  assert.equal(fs.existsSync(pendingPath),false);
+  let r=reviewMove(book[p.appId],'submit');r=reviewMove(r,'start');
+  for(const key of GATES)r=reviewCheck(r,key,true);
+  r=reviewMove(r,'candidate');r=reviewMove(r,'publish',{explicit:true});
+  book[p.appId]=r;
+  const approved=buildStaticPreview(catalog,book);
+  assert.equal(approved.visibleCount,11);
+  replacePreview(root,approved.files);
+  assert.equal(fs.existsSync(pendingPath),true);
+  assert.ok(fs.readFileSync(pendingPath,'utf8').includes('noindex,nofollow,noarchive'));
+  book[p.appId]=reviewMove(r,'suspend');
+  const stopped=buildStaticPreview(catalog,book);
+  assert.equal(stopped.visibleCount,10);
+  replacePreview(root,stopped.files);
+  assert.equal(fs.existsSync(pendingPath),false);
+  const visit=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(x=>x.isDirectory()?visit(path.join(dir,x.name)):[path.join(dir,x.name)]);
+  const generated=visit(out);
+  assert.equal(generated.length,stopped.files.size);
+  for(const file of generated)assert.equal(fs.readFileSync(file,'utf8').includes(p.slug),false);
+  assert.equal(fs.existsSync(path.join(out,'sitemap.xml')),false);
+ }finally{fs.rmSync(root,{recursive:true,force:true})}
+});
