@@ -1,6 +1,6 @@
 {
   "name": "manabitane-creators",
-  "version": "0.1.13",
+  "version": "0.1.14",
   "private": true,
   "type": "module",
   "engines": {
@@ -15,6 +15,7 @@
     "qa:browser": "node scripts/browser-smoke.mjs",
     "qa:interactions": "node scripts/browser-interactions.mjs",
     "preview:media": "node scripts/build-media-preview.mjs",
-    "qa:media": "node scripts/build-media-preview.mjs --qa"
+    "qa:media": "node scripts/build-media-preview.mjs --qa",
+    "pilot:local": "node scripts/pilot-local.mjs"
   }
 }

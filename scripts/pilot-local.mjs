@@ -1,0 +1,14 @@
+import {readFileSync} from 'node:fs';
+import {createPilotLedger} from '../src/pilot-ledger.mjs';
+import {createPilotHttp} from '../src/pilot-http.mjs';
+if(process.argv.length!==2)throw Error('This fictional local rehearsal accepts no flags, file inputs, or bind address.');
+const html=readFileSync(new URL('../demo/index.html',import.meta.url),'utf8');
+const catalog=JSON.parse(html.match(/<script[^>]*type="application\/json"[^>]*>([\s\S]*?)<\/script>/)[1]);
+const ledger=createPilotLedger(catalog),api=createPilotHttp(ledger),base=await api.listen();
+console.log('FICTIONAL LOOPBACK REHEARSAL ONLY. No actual identities, external connections or storage.');
+console.log(base);
+console.log('Ephemeral rehearsal credentials (local console only; do not share or commit):');
+for(const [actor,token] of Object.entries(ledger.tokens))console.log(actor+' '+token);
+console.log('GET /catalog, /authors; authenticated /private/works and /private/audit. Ctrl+C to discard all state.');
+const shutdown=async()=>{await api.close();process.exit(0);};
+process.once('SIGINT',shutdown);process.once('SIGTERM',shutdown);
