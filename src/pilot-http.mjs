@@ -53,6 +53,11 @@ export function createPilotHttp(ledger){
    }
    if(method==='GET'&&p==='/private/works')return json(res,200,{mode:'fictional',works:ledger.myWorks(token)});
    if(method==='GET'&&p==='/private/summary')return json(res,200,ledger.operationsSummary(token));
+   if(method==='POST'&&p==='/private/report'){
+    if(!ledger.authenticate(token))throw problem(401,'authentication required');
+    const options=await readBody(req);
+    return json(res,200,ledger.operationsReport(token,options));
+   }
    if(method==='GET'&&p==='/private/audit')return json(res,200,{mode:'fictional',events:ledger.auditLog(token)});
    const workMatch=p.match(/^\/private\/works\/(demo-[a-z0-9-]{1,64})$/);
    if(workMatch&&method==='GET')return json(res,200,{mode:'fictional',work:ledger.getWork(token,workMatch[1])});

@@ -4,7 +4,7 @@ const states={draft:'下書き',submitted:'申請済み',reviewing:'審査中',c
 const roleLabels={author:'架空作者',reviewer:'架空審査担当',approver:'架空最終承認担当'};
 const actionLabels={submit:'架空申請を提出する',start:'審査を開始する',candidate:'掲載候補にする',changes:'修正を依頼する',reject:'見送り',publish:'この版を明示承認する',suspend:'掲載を停止する',update:'旧承認を解除して再審査へ',withdraw:'掲載を撤回する'};
 const policy={author:{draft:['submit'],changes_requested:['submit']},reviewer:{submitted:['start'],reviewing:['candidate','changes','reject'],approved_candidate:['start'],suspended:['start']},approver:{approved_candidate:['publish'],published:['suspend','update','withdraw'],suspended:['withdraw']}};
-let credential='',session=null,works=[],selected='',busy=false,audience='child',publicSeq=0,publicBusy=false;
+let credential='',session=null,works=[],selected='',busy=false,audience='child',publicSeq=0,publicBusy=false,reportData=null;
 function el(tag,text,cls){
  const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;
 }
@@ -21,7 +21,7 @@ async function api(route,body,auth=true){
 }
 function errorText(e){return ({401:'試験資格が無効です。再接続してください。',403:'この操作の権限がありません。',404:'対象作品が見つかりません。',409:'状態・版・未対応相談または作者依頼を確認してください。',503:'台帳の保存状態に問題があります。公開・操作を中断しました。',400:'入力・操作条件を確認してください。'})[e?.status]||'通信または操作に失敗しました。状態を更新して確認してください。';}
 function resetSession(){
- credential='';session=null;works=[];selected='';$('credential').value='';$('identity').textContent='';$('works').replaceChildren();$('detail').replaceChildren();$('audit').replaceChildren();$('audit-panel').hidden=true;$('summary').replaceChildren();$('summary-panel').hidden=true;$('workspace').hidden=true;$('login-panel').hidden=false;
+ credential='';session=null;works=[];selected='';$('credential').value='';$('identity').textContent='';$('works').replaceChildren();$('detail').replaceChildren();$('audit').replaceChildren();$('audit-panel').hidden=true;$('summary').replaceChildren();$('summary-panel').hidden=true;clearReport();$('report-panel').hidden=true;$('report-after').value='0';$('report-budget').value='120';$('workspace').hidden=true;$('login-panel').hidden=false;
 }
 async function privateRun(fn){
  if(busy)return;busy=true;controls(true);
@@ -137,12 +137,44 @@ async function move(row,action,extra={}){
  });
 }
 async function loadSummary(){
+ clearReport();$('report-panel').hidden=false;
  const s=await api('/private/summary');$('summary-panel').hidden=false;$('summary').replaceChildren();
  for(const [label,n] of [['掲載中',s.visible],['申請済み',s.statusCounts.submitted],['審査中',s.statusCounts.reviewing],['承認待ち',s.statusCounts.approved_candidate],['優先相談',s.urgent],['通常相談',s.normal],['作者依頼',s.requests]]){
   const card=el('div',undefined,'summary-item');card.append(el('span',label),el('strong',String(n)));$('summary').append(card);
  }
  $('summary').append(el('p','訪問・送客：未計測','muted'));
 }
+function clearReport(){
+ reportData=null;$('report-result').hidden=true;$('report-text').value='';$('report-range').textContent='';$('report-plan').replaceChildren();$('report-note').textContent='';
+}
+async function generateReport(){
+ const after=$('report-after'),budget=$('report-budget');
+ clearReport();
+ if(!after.value.trim()||!budget.value.trim()||!after.checkValidity()||!budget.checkValidity()){setMessage('操作番号と作業枠の範囲を確認してください。');return;}
+ const s=await api('/private/report',{afterSequence:Number(after.value),budgetMinutes:Number(budget.value)});
+ if(s.mode!=='fictional')throw Error('wrong report mode');
+ reportData=s;$('report-result').hidden=false;
+ $('report-range').textContent='最新操作番号 '+s.range.throughSequence+' ｜ 指定範囲の操作 '+s.range.operationCount+' 件（日時集計ではありません）';
+ const cards=[['全体の仮見積り',s.plan.estimatedTotalMinutes+'分'],['今回の仮割当',s.plan.allocatedMinutes+'分'],['未対応優先相談',String(s.plan.urgentPending)]];
+ for(const [label,n] of cards){const card=el('div',undefined,'summary-item');card.append(el('span',label),el('strong',n));$('report-plan').append(card);}
+ if(s.plan.routinePaused)$('report-plan').append(el('p','優先相談を先に確認。通常作業の割当を保留しています。','notice'));
+ $('report-text').value=s.text;$('report-note').textContent='架空集計のみ。台帳を更新すると原稿を消去します。保存したファイルは自動撤回されません。';
+ setMessage('架空の運営集計を生成しました。');
+}
+$('report-generate').addEventListener('click',()=>privateRun(generateReport));
+for(const id of ['report-after','report-budget'])$(id).addEventListener('input',clearReport);
+$('report-copy').addEventListener('click',async()=>{
+ if(!reportData||!session||session.actor.role==='author')return;
+ const ta=$('report-text');ta.focus();ta.select();
+ const fallback=()=>{$('report-note').textContent='原稿を選択しました。端末のコピー操作を使ってください。';};
+ try{if(!navigator.clipboard?.writeText){fallback();return;}await navigator.clipboard.writeText(ta.value);if(reportData)$('report-note').textContent='架空原稿をコピーしました。';}catch{if(reportData)fallback();}
+});
+$('report-download').addEventListener('click',()=>{
+ if(!reportData||!session||session.actor.role==='author')return;
+ const url=URL.createObjectURL(new Blob([reportData.csv],{type:'text/csv;charset=utf-8'}));
+ const a=el('a');a.href=url;a.download='creators-fictional-report-'+reportData.range.throughSequence+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ $('report-note').textContent='架空CSVの保存操作を開始しました。保存先は端末で確認してください。';
+});
 async function loadAudit(){
  if(session.actor.role==='author')return;
  const data=await api('/private/audit');$('audit').replaceChildren();
