@@ -6,10 +6,11 @@ function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefine
 function button(text,fn,{pressed=false,id='',secondary=true}={}){const n=el('button',text,secondary?'secondary':'');n.type='button';if(id)n.id=id;n.setAttribute('aria-pressed',String(pressed));n.addEventListener('click',fn);return n;}
 const message=t=>{$('message').textContent=t;};
 function canLoad(){return requiredIds.every(id=>$(id).files.length===1);}
-function clearView(){generation++;busy=false;result=null;selected='';priority=source='all';$('search').value='';$('workspace').hidden=true;$('load').disabled=!canLoad();$('observation').textContent='';$('result-count').textContent='';for(const id of ['summary','works','detail','pending','purpose','priority-filters','source-filters','stage-summary','stage-works'])$(id).replaceChildren();}
+function clearView(){generation++;busy=false;result=null;selected='';priority=source='all';$('search').value='';$('workspace').hidden=true;$('load').disabled=!canLoad();$('remove-stage').disabled=$('stage-file').files.length===0;$('observation').textContent='';$('result-count').textContent='';for(const id of ['summary','works','detail','pending','purpose','priority-filters','source-filters','stage-summary','stage-works'])$(id).replaceChildren();}
 function clearAll(){for(const id of ids)$(id).value='';clearView();message('選択と確認画面を消去しました。');}
 for(const id of ids)$(id).addEventListener('change',()=>{clearView();message(canLoad()?'3ファイルを照合できます。':'3ファイルを選んでください。');});
 $('clear').addEventListener('click',clearAll);
+$('remove-stage').addEventListener('click',()=>{$('stage-file').value='';clearView();message(canLoad()?'発達段階別記録を外しました。3ファイルを再照合できます。':'3ファイルを選んでください。');});
 addEventListener('pagehide',clearAll);addEventListener('pageshow',e=>{if(e.persisted)clearAll();});
 $('load').addEventListener('click',async()=>{
  if(busy||!canLoad())return;clearView();const turn=generation;busy=true;$('load').disabled=true;message('原文の版と確認記録を照合しています。');

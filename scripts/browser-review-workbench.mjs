@@ -116,9 +116,11 @@ try{
  assert.equal(await has('#handoff'),false);
  await click('#load');await waitText('#message','照合できません');assert.equal(await shown('#workspace'),false);
  await pick('catalog-file',paths.get('catalog-file'));await click('#load');await waitText('#message','ローカル照合を完了');
- await pick('stage-file',null);assert.equal(await shown('#workspace'),false);
+ await click('#remove-stage');assert.equal(await shown('#workspace'),false);
+ assert.equal(await evalJS('document.getElementById("stage-file").files.length===0 && document.getElementById("remove-stage").disabled'),true);
  await click('#load');await waitText('#message','ローカル照合を完了');
  assert.equal(await contains('#stage-summary','0 / 1'),true);
+ assert.equal(await has('#stage-works [data-stage-app-id]'),false);
  assert.equal(await contains('#pending','架空 発達段階'),true);
  await click('#clear');assert.equal(await shown('#workspace'),false);assert.equal(await has('#handoff'),false);
  assert.equal(await evalJS('Array.from(document.querySelectorAll("input[type=file]")).every(n=>n.files.length===0)'),true);
