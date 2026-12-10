@@ -8,6 +8,7 @@ import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {makePendingFixture,initReviewBook} from '../src/demo-review.mjs';
 import {writeMediaBundle} from '../src/media-bundle.mjs';
+import {verifyPreviewImages} from './verify-preview-images.mjs';
 const qa=process.argv.slice(2).join(' ')==='--qa';
 if(process.argv.length>3||(process.argv.length===3&&!qa))throw Error('usage: npm run preview:media [-- --qa]');
 const root=fileURLToPath(new URL('../',import.meta.url)),html=fs.readFileSync(path.join(root,'demo/index.html'),'utf8');
@@ -50,15 +51,7 @@ try{
  assert.equal(result.entries,4);assert.equal(result.images,2);
  if(qa){
   const file=path.join(out,'index.html');
-  const built=fs.readFileSync(file,'utf8');
-  const probe='<script>(async()=>{const main=document.querySelector("#main");try{const image=main.querySelector("img");if(!image)throw Error("missing");image.loading="eager";await image.decode();main.dataset.qaDecoded=String(image.naturalWidth===1200&&image.naturalHeight===630); }catch(e){main.dataset.qaDecoded="false";}})()</script>';
-  fs.writeFileSync(file,built.replace('</body>',probe+'</body>'));
-  for(const id of ['demo-times','demo-water']){
-   const dom=chrome(['--window-size=1024,900','--virtual-time-budget=3500','--dump-dom',pathToFileURL(file).href+'#app/'+id+'?role=child'],'check-'+id);
-   const main=dom.match(/<main\b[^>]*id="main"[^>]*>[\s\S]*?<\/main>/)?.[0]||'';
-   assert.ok(main.includes('data-qa-decoded="true"'),id+' actual image decode failed');
-   assert.ok(main.includes('架空の紹介用画像・実アプリ画面ではありません'),id+' disclosure missing');
-  }
+  await verifyPreviewImages(browser,scratch,file,['demo-times','demo-water'].map(id=>({id,path:'media/'+id+'/v1/intro.png'})));
  }
  done=true;console.log('PASS media preview:',result.images,'captured fictional explanation cards,',result.entries,'verified slots.');
  if(!qa)console.log('Open locally:',result.html);
