@@ -23,7 +23,9 @@ const routeChecks=[
  ['#editor?role=teacher',x=>x.includes('特集記事をつくる')],
  ['#creator/demo-science?role=teacher',x=>x.includes('作者ポートフォリオ')&&x.includes('教科別の制作テーマ')&&x.includes('実際の授業事例・利用者の声・学習成果は未取得')],
  ['#creator/demo-teacher?role=child',x=>x.includes('作品を表示できません')],
- ['#home?role=parent',x=>x.includes('教材をつくる先生から探す')&&!x.includes('ひかり先生')]
+ ['#home?role=parent',x=>x.includes('教材をつくる先生から探す')&&!x.includes('ひかり先生')],
+ ['#author-analytics?role=teacher',x=>x.includes('マーケティングダッシュボード')&&x.includes('固定の架空データ')&&x.includes('280')],
+ ['#author-analytics?role=parent',x=>x.includes('作品を表示できません')]
 ];
 try{
  let count=0;

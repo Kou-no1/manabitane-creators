@@ -70,6 +70,14 @@ try{
   console.log('PASS viewport',width,'home/grade/large/high contrast/detail/studio');
  }
  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});
+ await go('#author-analytics?role=teacher');await layout(390,'analytics');
+ assert.equal(await contains('固定の架空データ'),true);
+ await click('[data-analytics-period="30"]');assert.equal(await contains('1,020'),true);
+ await click('[data-analytics-author="demo-math"]');assert.equal(await has('[data-analytics-work="demo-frac"]'),true);assert.equal(await has('[data-analytics-work="demo-water"]'),false);
+ await click('[data-analytics-period="7"]');assert.equal(await contains('272'),true);
+ await send('Emulation.setDeviceMetricsOverride',{width:320,height:900,deviceScaleFactor:1,mobile:false});await layout(320,'analytics narrow');
+ await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});
+ await go('#author-analytics?role=child');assert.equal(await contains('作品を表示できません'),true);
  await go('#home?role=child');
  await click('[data-filter="grade"][data-value="e2"]');
  assert.equal(await has('[data-app="demo-times"]'),true);
