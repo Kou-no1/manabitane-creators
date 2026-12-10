@@ -58,8 +58,13 @@ const has=selector=>evalJS('!!document.querySelector('+JSON.stringify(selector)+
 const waitText=(selector,text)=>waitUntil(()=>contains(selector,text),selector+' expected state');
 
 async function pick(id,file){
- const doc=await send('DOM.getDocument');const node=await send('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'#'+id});
- assert.ok(node.nodeId);await send('DOM.setFileInputFiles',{nodeId:node.nodeId,files:[file]});
+ const expression='document.getElementById('+JSON.stringify(id)+')';
+ const found=await send('Runtime.evaluate',{expression,returnByValue:false});
+ assert.ok(found.result?.objectId,'file input '+id);
+ try{await send('DOM.setFileInputFiles',{objectId:found.result.objectId,files:file?[file]:[]});}
+ finally{await send('Runtime.releaseObject',{objectId:found.result.objectId});}
+ const expect=file?path.basename(file):null;
+ await waitUntil(()=>evalJS(expression+'?.files.length==='+String(file?1:0)+(file?' && '+expression+'.files[0].name==='+JSON.stringify(expect):'')),'selected file '+id);
 }
 async function layout(width){
  await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
@@ -86,7 +91,7 @@ try{
  ws.addEventListener('message',event=>{const m=JSON.parse(event.data);if(m.method==='Network.requestWillBeSent')requests.push({url:m.params.request.url,method:m.params.request.method,postData:m.params.request.postData});});
  await send('DOM.enable');
  await send('Page.navigate',{url:base+'/'});
- await waitUntil(()=>has('#load'),'workbench loaded',15000);
+ await waitUntil(()=>evalJS('document.readyState==="complete" && !!document.querySelector("#load") && !!document.querySelector("#stage-file")'),'workbench loaded',15000);
  assert.equal(await shown('#workspace'),false);
  await layout(320);
  for(const [id,file] of paths)await pick(id,file);
@@ -111,12 +116,16 @@ try{
  assert.equal(await has('#handoff'),false);
  await click('#load');await waitText('#message','照合できません');assert.equal(await shown('#workspace'),false);
  await pick('catalog-file',paths.get('catalog-file'));await click('#load');await waitText('#message','ローカル照合を完了');
+ await pick('stage-file',null);assert.equal(await shown('#workspace'),false);
+ await click('#load');await waitText('#message','ローカル照合を完了');
+ assert.equal(await contains('#stage-summary','0 / 1'),true);
+ assert.equal(await contains('#pending','架空 発達段階'),true);
  await click('#clear');assert.equal(await shown('#workspace'),false);assert.equal(await has('#handoff'),false);
  assert.equal(await evalJS('Array.from(document.querySelectorAll("input[type=file]")).every(n=>n.files.length===0)'),true);
  assert.equal(await evalJS('localStorage.length===0 && sessionStorage.length===0 && location.search===""'),true);
  assert.equal(external,0,'no external requests');
  assert.ok(requests.every(r=>!r.postData&&r.method==='GET'&&(!/^https?:/.test(r.url)||r.url.startsWith(base+'/'))),'no upload');
- console.log('PASS local review workbench: actual JSON file selection, byte hash, filters, source holds, invalid input clear, 320/1024 widths, no upload or storage');
+ console.log('PASS local review workbench: actual required/optional JSON file selection, byte hash, filters, source holds, invalid input clear, 320/1024 widths, no upload or storage');
 }finally{
  if(ws)ws.close();for(const p of pending.values())clearTimeout(p.timer);
  proc.kill('SIGTERM');await Promise.race([new Promise(resolve=>proc.once('exit',resolve)),delay(2000)]);
