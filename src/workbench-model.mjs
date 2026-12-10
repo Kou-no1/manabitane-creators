@@ -1,6 +1,7 @@
 import {reviewCurriculumCrosswalk} from './curriculum-crosswalk.mjs';
 import {buildLocalReviewHandoffs,formatLocalReviewHandoff} from './local-review-handoff.mjs';
 import {buildLocalSourceReview} from './local-source-review.mjs';
+import {reviewStageEvidence} from './local-stage-review.mjs';
 export const PRIORITIES={'correction-first':'内容修正を優先','focused-review':'重点確認','standard-review':'標準確認'};
 export const SOURCE_LABELS={'matching-references':'記録したファイル一致','reinspection-required':'根拠の再確認が必要','observation-incomplete':'根拠観測が不足'};
 export const FILE_LABELS={matching:'一致',changed:'変更あり','not-in-observed-tree':'観測ツリーに存在しない',unobserved:'未観測','conflicting-evidence':'過去の根拠版が矛盾'};
@@ -11,14 +12,17 @@ export async function gitBlobHash(raw,subtle=globalThis.crypto?.subtle){
  bytes.set(head);bytes.set(raw,head.length);
  return [...new Uint8Array(await subtle.digest('SHA-1',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
 }
-export async function prepareWorkbench(rawCatalog,rawEvidence,rawObservation,subtle=globalThis.crypto?.subtle){
+export async function prepareWorkbench(rawCatalog,rawEvidence,rawObservation,subtle=globalThis.crypto?.subtle,rawStage=null){
  const parse=raw=>{if(!(raw instanceof Uint8Array)||raw.length===0||raw.length>MAX_FILE_BYTES)throw Error('invalid input size');return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw));};
  const catalog=parse(rawCatalog),evidence=parse(rawEvidence),observation=parse(rawObservation),blob=await gitBlobHash(rawCatalog,subtle);
  const crosswalk=reviewCurriculumCrosswalk(catalog,evidence,blob),handoff=buildLocalReviewHandoffs(catalog,evidence,blob),review=buildLocalSourceReview(catalog,evidence,blob,observation);
+ const stage=reviewStageEvidence(catalog,rawStage===null?{schema:1,mode:'local-stage-review',catalogBlob:blob,rows:[]}:parse(rawStage),blob);
+ const stageIds=new Set(stage.rows.map(x=>x.appId));
+ const unreviewed=crosswalk.pending.filter(x=>!stageIds.has(x.appId));
  const work=review.works.map(w=>{const h=handoff.works.find(x=>x.appId===w.appId);return {...w,reasons:h.reasons,unreviewedPairs:h.unreviewedPairs,handoff:formatLocalReviewHandoff(handoff,w.appId)};});
  const rank=w=>w.priority==='correction-first'?0:w.sourceStatus!=='matching-references'?1:w.captureBlocked?2:w.priority==='focused-review'?3:4;
  work.sort((a,b)=>rank(a)-rank(b)||a.appId.localeCompare(b.appId,'en'));
- return {mode:'local-review-workbench',catalogBlob:blob,observedOn:review.observedOn,summary:{...review.summary,eligible:crosswalk.summary.eligible,held:crosswalk.summary.held,unitReviewTotal:crosswalk.summary.unitReviewTotal,remainingWithoutEvidence:crosswalk.summary.remainingWithoutEvidence,purposeFirst:crosswalk.summary.purposeFirst},works:work,pending:crosswalk.pending,purposeFirst:crosswalk.purposeFirst,files:review.files,publicationReady:false};
+ return {mode:'local-review-workbench',catalogBlob:blob,observedOn:review.observedOn,summary:{...review.summary,eligible:crosswalk.summary.eligible,held:crosswalk.summary.held,unitReviewTotal:crosswalk.summary.unitReviewTotal,remainingWithoutEvidence:crosswalk.summary.remainingWithoutEvidence,purposeFirst:crosswalk.summary.purposeFirst,documentedStageWorks:stage.summary.documentedStageWorks,eligibleStageWorks:stage.summary.eligibleStageWorks,documentedAnyWorks:work.length+stage.rows.length,unreviewedWorks:unreviewed.length},works:work,pending:crosswalk.pending,unreviewed,purposeFirst:crosswalk.purposeFirst,stage,files:review.files,publicationReady:false};
 }
 export function filterWorkbench(data,{priority='all',source='all',query=''}={}){
  if(!data||data.mode!=='local-review-workbench')return [];

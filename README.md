@@ -96,3 +96,6 @@ Node 20以降で `node scripts/build-static-preview.mjs` を実行し、`dist/st
 
 ## v0.1.27
 `npm run review:local` で単元照合・根拠版確認の専用ローカル画面。実データはブラウザー内のみ。公開・修正完了判定なし。[仕様](docs/REVIEW_WORKBENCH.md)
+
+## v0.1.28
+学年未指定・全学年教材の発達段階別記録を単元対応と分離し、ローカルワークベンチの任意4番目の入力に追加。 [仕様](docs/LOCAL_STAGE_REVIEW.md)

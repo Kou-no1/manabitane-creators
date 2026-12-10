@@ -23,7 +23,11 @@ function fixture(){
  return {catalog,evidence,observation,blob};
 }
 
-const data=fixture(),files=[['catalog-file',data.catalog],['evidence-file',enc(data.evidence)],['observation-file',enc(data.observation)]];
+const data=fixture(),stageCatalog=JSON.parse(new TextDecoder().decode(data.catalog));
+stageCatalog.items.push({...item('demo-stage','架空 発達段階','国語',2),grades:[],gradeScope:'unspecified'});
+data.catalog=enc(stageCatalog);data.blob=blobOf(data.catalog);data.evidence.catalogBlob=data.blob;data.observation.catalogBlob=data.blob;
+const stage={schema:1,mode:'local-stage-review',catalogBlob:data.blob,rows:[{appId:'demo-stage',subject:'国語',stages:['lower'],kind:'foundation',sources:[{repository:'example/stage',path:'main.js',blobSha:'b'.repeat(40),kind:'implementation'}],observed:['架空の操作'],learningGoals:['比較する'],learningUse:['親子で試す'],remaining:['実機確認'],reviewFlags:['adult-supervision']}]};
+const files=[['catalog-file',data.catalog],['evidence-file',enc(data.evidence)],['observation-file',enc(data.observation)],['stage-file',enc(stage)]];
 const paths=new Map();
 for(const [id,bytes] of files){const file=path.join(tmp,id+'.json');fs.writeFileSync(file,bytes);paths.set(id,file);}
 const bad=path.join(tmp,'modified-catalog.json');fs.writeFileSync(bad,Buffer.concat([data.catalog,Buffer.from('\n')]));
@@ -92,6 +96,9 @@ try{
  assert.equal(await contains('#detail','内容修正を優先'),true);assert.equal(await contains('#detail','素材撮影は保留'),true);
  assert.ok((await evalJS('document.getElementById("handoff").value')).includes('未送信'));
  assert.equal(await contains('#pending','架空 未着手'),true);
+ assert.equal(await contains('#stage-works','架空 発達段階'),true);
+ assert.equal(await contains('#stage-works','撮影未承認'),true);
+ assert.equal(await contains('#pending','架空 発達段階'),false);
  await layout(320);await layout(1024);
  await evalJS('(()=>{const e=document.getElementById("search");e.value="ＤＥＭＯ－Ｂ";e.dispatchEvent(new Event("input",{bubbles:true}));})()');
  assert.equal(await contains('#result-count','1作品'),true);

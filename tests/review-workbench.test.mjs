@@ -31,3 +31,14 @@ test('loopback shell allowlist only; no upload or private records',async()=>{
  const code=await new Promise((resolve,reject)=>{const q=http.get(base+'/',{headers:{Host:'example.com'}},res=>{res.resume();resolve(res.statusCode);});q.on('error',reject);});assert.equal(code,403);
  }finally{await server.close();}
 });
+
+
+test('optional stage evidence separates researched work from unresolved formal units',async()=>{
+ const f=fixture(),c=JSON.parse(new TextDecoder().decode(f.catalog));c.items.push({...item('demo-stage','架空 準備','国語',2),grades:[],gradeScope:'unspecified'});
+ f.catalog=enc(c);const blob=blobOf(f.catalog);f.evidence.catalogBlob=blob;f.observation.catalogBlob=blob;
+ const stage={schema:1,mode:'local-stage-review',catalogBlob:blob,rows:[{appId:'demo-stage',subject:'国語',stages:['lower'],kind:'foundation',sources:[{repository:'example/stage',path:'main.js',blobSha:'b'.repeat(40),kind:'implementation'}],observed:['架空'],learningGoals:['比較'],learningUse:['親子'],remaining:['実機'],reviewFlags:['data-handling-review']}]};
+ const r=await prepareWorkbench(f.catalog,enc(f.evidence),enc(f.observation),webcrypto.subtle,enc(stage));
+ assert.equal(r.summary.documentedWorks,2);assert.equal(r.summary.documentedStageWorks,1);assert.equal(r.summary.documentedAnyWorks,3);assert.equal(r.summary.unreviewedWorks,1);assert.equal(r.summary.remainingWithoutEvidence,2);
+ assert.ok(r.pending.some(x=>x.appId==='demo-stage'));assert.ok(!r.unreviewed.some(x=>x.appId==='demo-stage'));assert.equal(r.stage.rows[0].captureAuthorized,false);
+ stage.catalogBlob='f'.repeat(40);await assert.rejects(()=>prepareWorkbench(f.catalog,enc(f.evidence),enc(f.observation),webcrypto.subtle,enc(stage)),/catalog changed/);
+});
