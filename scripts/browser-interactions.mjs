@@ -114,6 +114,12 @@ try{
  console.log('PASS A4 PDF structure: two pages, portrait size, answer separation and two writing lines per exercise; manual visual review not performed');
  await go('#paper-quality?role=parent');assert.equal(await contains('作品を表示できません'),true);
  await go('#paper-quality?role=teacher');assert.equal(await evalJS('document.querySelectorAll("[data-paper-criterion]").length'),0);
+ await go('#app/demo-times?role=teacher');assert.equal(await contains('紙とアプリを組み合わせる流れを見る'),true);
+ await click('.paper-activity-entry a');assert.equal(await contains('授業での活用の流れ'),true);
+ await layout(1024,'paper learning bridge');
+ await go('#paper-activity?role=parent');assert.equal(await contains('家庭での活用の流れ'),true);assert.equal(await contains('紙面の設計見本・品質確認へ'),false);
+ await send('Emulation.setDeviceMetricsOverride',{width:320,height:900,deviceScaleFactor:1,mobile:false});await layout(320,'paper learning bridge narrow');
+ await go('#paper-activity?role=child');assert.equal(await contains('作品を表示できません'),true);
  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});
  await go('#home?role=child');
  await click('[data-filter="grade"][data-value="e2"]');

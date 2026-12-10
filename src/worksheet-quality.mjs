@@ -49,4 +49,22 @@ function paperSampleMarkup(s){
  return '<div id="paper-preview" class="paper-preview"><section class="paper-sheet" data-paper-page="student">'+header(s.title,1)+'<p class="paper-instruction">点のまとまりを見て、1つ分・いくつ分・全部の数を考えよう。</p>'+student+'<p class="paper-end">かけ算タイル（架空）と対応する紙面の試作。実アプリURL・QRコードなし。</p></section><section class="paper-sheet" data-paper-page="answer">'+header('解答と考え方',2)+answer+'<p class="paper-end">この解説は架空の設計見本です。正式な学年配当・配布・販売の承認はありません。</p></section></div>';
 }
 
-export {PAPER_MODES,PAPER_STATES,PAPER_CRITERIA,paperSnapshot,paperSetMode,paperSetMark,paperDraft,paperSample,paperSampleMarkup};
+// Adult-facing editorial bridge. This is an internal learning sequence, not a real app deep link.
+function paperLearningPlan(app,visible,role){
+ if(!['parent','teacher'].includes(role)||!Array.isArray(app?.audiences)||!app.audiences.includes(role))return null;
+ const sample=paperSample(app,visible);
+ if(!sample)return null;
+ const steps=[
+  {id:'digital',label:'アプリでまとまりを考える',task:'「まとまりを選ぶ」「式を作る」「答えをたしかめる」という架空の操作手順を確認する。',support:role==='teacher'?'1つ分の数といくつ分かを、それぞれ指さして説明する場面を考える。':'「1つのまとまりに何個ある？」と声をかけ、子どもの説明を聞く。'},
+  {id:'paper',label:'紙に数と式を書く',task:'点のまとまりを数え、1つ分・いくつ分・全部の数を区別し、式と考え方を記入する。',support:role==='teacher'?'解答解説は問題と分け、1つ分とまとまりの数を取り違えた場合の発問を準備する。':'答えを先に教えず、囲みの中を数える→囲みの数を数える、の順に支援する。'},
+  {id:'transfer',label:'身近なものでもう一度考える',task:'紙に同じ数の丸をいくつかのまとまりに分けて描き、式で説明する。',support:role==='teacher'?'別のまとまりでも考え方が使えるか、説明や図を見て確かめる。点数で能力を断定しない。':'鉛筆と紙だけでも取り組める。子どもが作った図の式を一緒に確かめる。'},
+  {id:'return',label:'アプリの学び方へ戻る',task:'紹介ページで学習目標と操作手順を見直し、次の練習を考える。',support:'実アプリの起動や学習履歴の共有は行わない。実際のモード連動は動作確認後に設計する。'}
+ ];
+ return {mode:'fictional-paper-learning-plan',appId:sample.appId,lessonId:sample.lessonId,worksheetId:sample.worksheetId,worksheetTitle:sample.title,role,steps,preparations:['紙','鉛筆','必要に応じて消しゴム'],printPages:2,externalLinkVerified:false,deepLinkVerified:false,qrAvailable:false,actualProduct:false,distributionApproved:false,publicationApproved:false};
+}
+function paperLearningDraft(p){
+ if(p?.mode!=='fictional-paper-learning-plan'||p.publicationApproved!==false||p.distributionApproved!==false)return null;
+ return ['【架空の紙・デジタル活用計画／内部確認用・配布不可】','対象：'+(p.role==='teacher'?'先生':'保護者'),'ねらい：1つ分・いくつ分・全部の数の関係を説明する。','用意するもの：'+p.preparations.join('・'),...p.steps.map((x,i)=>(i+1)+'. '+x.label+'｜'+x.task+' 支援：'+x.support),'対応：'+p.appId+' / '+p.lessonId+' / '+p.worksheetId,'A4問題・解説の設計見本2ページ。実物の紙教材・実アプリ・QR・配布許諾・学習効果は未確認。'].join('\n');
+}
+
+export {paperLearningPlan,paperLearningDraft,PAPER_MODES,PAPER_STATES,PAPER_CRITERIA,paperSnapshot,paperSetMode,paperSetMark,paperDraft,paperSample,paperSampleMarkup};

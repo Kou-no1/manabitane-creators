@@ -35,6 +35,13 @@ assert.match(api.route("#paper-quality?role=teacher"),/data-paper-page="student"
 assert.match(api.route("#paper-quality?role=teacher"),/data-paper-page="answer"/);
 assert.match(api.route("#paper-quality?role=child"),/作品を表示できません/);
 assert.match(api.route("#paper-quality?role=parent"),/作品を表示できません/);
+assert.match(api.route("#app/demo-times?role=teacher"),/紙とアプリを組み合わせる流れを見る/);
+assert.match(api.route("#app/demo-times?role=parent"),/紙とアプリを組み合わせる流れを見る/);
+assert.doesNotMatch(api.route("#app/demo-times?role=child"),/紙とアプリを組み合わせる流れを見る/);
+assert.doesNotMatch(api.route("#app/demo-frac?role=teacher"),/紙とアプリを組み合わせる流れを見る/);
+assert.match(api.route("#paper-activity?role=teacher"),/授業での活用の流れ/);
+const family=api.route("#paper-activity?role=parent");assert.match(family,/家庭での活用の流れ/);assert.doesNotMatch(family,/紙面の設計見本・品質確認へ/);
+assert.match(api.route("#paper-activity?role=child"),/作品を表示できません/);
 api.route("#join?role=teacher");
 assert.equal(api.count(),10);
 assert.equal(Boolean((()=>api.completeIntake())()),true,"intake succeeds");
