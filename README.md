@@ -75,3 +75,6 @@ Node 20以降で `node scripts/build-static-preview.mjs` を実行し、`dist/st
 
 ## v0.1.20
 実教材のローカル資料照合・版確認のCLIを追加。正式配当・掲載承認なし。[仕様](docs/CURRICULUM_CROSSWALK.md)
+
+## v0.1.21
+ローカル単元照合候補から作品別紹介原稿・素材撮影計画・未確認学年の一覧を生成する `npm run prepare:introductions`。実素材・正式配当・掲載は未承認。[仕様](docs/LOCAL_INTRODUCTIONS.md)

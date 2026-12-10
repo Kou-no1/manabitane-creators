@@ -1,0 +1,33 @@
+// Local editorial preparation only. Does not import, publish, or launch real applications.
+import {reviewCurriculumCrosswalk} from './curriculum-crosswalk.mjs';
+import {adaptLegacyCatalog} from './legacy-adapter.mjs';
+const gradeLabel=g=>'小学'+g.slice(1)+'年';
+const unique=a=>[...new Set(a)];
+function mediaPlan(group,remaining){
+ return {mode:'capture-plan-only',assetsReady:false,rightsVerified:false,actualFiles:0,slots:[
+  {id:'overview',kind:'actual-screenshot',label:'教材の開始・学年選択画面',requirement:'実配信版または隔離した同版の画面。学習者の記録や氏名を写さない。'},
+  ...group.map((r,i)=>({id:'learning-'+(i+1),kind:'actual-screenshot',label:gradeLabel(r.grade)+' '+r.unitTitle+' の操作・結果',requirement:'学年・教科・単元に対応する実機能を一つずつ確認。説明用のイラストを実画面と呼ばない。'})),
+  {id:'short-demo',kind:'actual-video',label:'学習操作の短い紹介動画',requirement:'架空の入力・記録のみで撮影。操作・変化・結果を示し、日本語字幕と文字手順を添える。'},
+  {id:'ogp',kind:'editorial-graphic',label:'紹介用のOGP画像（1200×630）',requirement:'タイトル・対象・学習のねらい。画像の権利、実画面とイラストの区別、表示内容を確認。'}
+ ],next:remaining.length?'未確認事項の解消と素材確認が必要':'素材確認が必要'};
+}
+export function buildLocalIntroductionDrafts(input,evidence,blob){
+ const checked=reviewCurriculumCrosswalk(input,evidence,blob), candidates=adaptLegacyCatalog(input).candidates, groups=new Map();
+ for(const row of checked.rows){if(!groups.has(row.appId))groups.set(row.appId,[]);groups.get(row.appId).push(row);}
+ const works=[];
+ for(const [id,items] of groups){
+  const c=candidates.find(x=>x.appId===id);
+  const sorted=items.slice().sort((a,b)=>a.grade.localeCompare(b.grade)||a.subject.localeCompare(b.subject)||a.unitId.localeCompare(b.unitId));
+  const pairs=Object.entries(c.gradeBySubject).flatMap(([subject,grades])=>grades.map(grade=>({subject,grade})));
+  const documented=pairs.filter(p=>sorted.some(r=>r.grade===p.grade&&r.subject===p.subject));
+  const notDocumented=pairs.filter(p=>!sorted.some(r=>r.grade===p.grade&&r.subject===p.subject));
+  const remaining=unique(sorted.flatMap(r=>r.remaining)),subjects=unique(sorted.map(r=>r.subject)),grades=unique(sorted.map(r=>gradeLabel(r.grade)));
+  const title=c.title+'｜'+grades.join('・')+' '+subjects.join('・')+'の学習';
+  const description='資料照合候補：'+c.title+'。'+sorted.map(r=>gradeLabel(r.grade)+' '+r.unitTitle).join('／')+'の活用案。実機・正式単元対応・公開条件は未確認。';
+  works.push({appId:id,title:c.title,status:'documented-candidate',metadataDraft:{title,description,indexable:false,canonical:null},mappingCount:sorted.length,documentedPairs:documented,unreviewedPairs:notDocumented,
+   units:sorted.map(r=>({grade:r.grade,subject:r.subject,unitId:r.unitId,unitTitle:r.unitTitle,reference:r.reference,sources:r.sources,observed:r.observed,learningUse:r.learningUse,remaining:r.remaining})),
+   urlConflict:sorted.some(r=>r.urlConflict),remaining,media:mediaPlan(sorted,remaining),
+   runtimeVerified:false,officiallyAligned:false,publicationApproved:false,launchEnabled:false});
+ }
+ return {mode:'local-introduction-drafts',catalogBlob:blob,summary:{...checked.summary,explicitPairsWithCandidate:works.reduce((n,w)=>n+w.documentedPairs.length,0),explicitPairsStillUnreviewed:works.reduce((n,w)=>n+w.unreviewedPairs.length,0),allUnitCoverageVerified:0,mediaReady:0},works,publicationReady:false};
+}

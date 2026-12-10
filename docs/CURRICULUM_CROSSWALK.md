@@ -7,3 +7,5 @@
 状態は documented-candidate（資料照合候補）まで。正式配当、掲載承認、起動は一切有効にしない。実装ソースと仕様記述の根拠を区別し、URL差分も未解決のまま記録。追加学年・別教科は既存カタログ変更の別承認後。学年非指定の教材には自動配当しない。
 
 入力形式は schema:1, mode:local-curriculum-review, catalogBlob:40文字SHA, rows: 配列。各行は appId, grade, subject, unitId, unitTitle, reference(edition/url/pdfPage/printedPage/section), sources(repository/path/blobSha/kind), observed, learningUse, remaining, urlConflict。架空例は tests/curriculum-crosswalk.test.mjs。公開データ・既存アプリ・保存領域は変更しない。実データ、連絡先、秘密、審査証跡はgit管理外へ。
+
+Phase 1.21: [作品別紹介準備](LOCAL_INTRODUCTIONS.md) に接続。実作品記録はローカルのみ。学年別の部分対応候補と全単元の検証を区別。
