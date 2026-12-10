@@ -12,3 +12,5 @@ details>summary:focus-visible{outline:3px solid #b7792c;outline-offset:3px}
 .intro-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
 .intro-card h4,.intro-preview>h4{margin:6px 0;font-size:15px}.intro-card ul{padding-left:20px;margin:6px 0}.intro-card .intro-card{border:0;padding:0}
 .intro-placeholder{display:grid;place-items:center;min-height:84px;border:1px dashed #91a8bb;background:#edf3f8;border-radius:8px;color:#38566f;font-size:13px;font-weight:700;padding:8px;text-align:center}
+
+.marketing-content{display:grid;gap:12px;min-width:0}.marketing-content textarea{min-height:180px}.marketing-content>.intro-card{min-width:0}.marketing-preview{margin-top:16px;border-top:1px solid var(--line)}

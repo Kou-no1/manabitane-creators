@@ -1,6 +1,6 @@
 # まなびたね Creators / 開発ブランチ
 
-Phase 1.30 / v0.1.30 — 開発用。GitHub Pages・自動デプロイなし。本番公開・外部募集・実データ掲載は未承認。
+Phase 1.31 / v0.1.31 — 開発用。GitHub Pages・自動デプロイなし。本番公開・外部募集・実データ掲載は未承認。
 
 - demo/index.html: 前回の架空カタログ・学年検索・詳細・作者ページの操作試作
 - demo/review.html: 同一タブの統合審査デモへの案内（認証・実台帳なし）
@@ -105,3 +105,6 @@ Node 20以降で `node scripts/build-static-preview.mjs` を実行し、`dist/st
 
 ## v0.1.30
 単元別・発達段階別の紹介ページ構成プレビューをローカルワークベンチに統一。根拠版変更・観測不足・修正指摘は撮影保留を維持。実素材・掲載・正式対応は未承認。[仕様](docs/REVIEW_WORKBENCH.md)
+
+## v0.1.31
+実教材の資料照合に基づく内部編集用の媒体別原稿案。先生・保護者を切り替え、Threads、note、YouTube、OGP・縦型素材の構成を確認・コピーできる。投稿・公開・素材取得・作者確認は未実施。[仕様](docs/LOCAL_MARKETING_DRAFTS.md)

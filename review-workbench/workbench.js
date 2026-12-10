@@ -1,4 +1,5 @@
 import {prepareWorkbench,filterWorkbench,PRIORITIES,SOURCE_LABELS,FILE_LABELS,MAX_FILE_BYTES} from './src/workbench-model.mjs';
+import {buildLocalMarketingDraft} from './src/local-marketing-drafts.mjs';
 import {STAGE_FLAGS} from './src/local-stage-review.mjs';
 const $=id=>document.getElementById(id),requiredIds=['catalog-file','evidence-file','observation-file'],ids=[...requiredIds,'stage-file'];
 let result=null,selected='',priority='all',source='all',generation=0,busy=false;
@@ -31,6 +32,30 @@ function renderSummary(){
  for(const [key,rows] of [['pending',result.unreviewed],['purpose',result.purposeFirst]]){const root=$(key);root.replaceChildren(...(rows.length?rows.map(w=>el('p',w.title+' ｜ '+w.appId)):[el('p','該当なし','muted')]));}
 }
 // Editorial layout preview only: no links, remote assets, storage or launch buttons.
+function marketingPreview(draft,kind){
+ const panel=el('details');panel.className='marketing-preview';
+ panel.append(el('summary','媒体別の紹介・集客原稿を準備（内部編集用）'),el('p','投稿・送信機能はありません。確認済み素材や作者、利用条件を別途確認してください。下書きには未承認の注意書きを残します。','notice'));
+ const actions=el('div',undefined,'actions'),content=el('div',undefined,'marketing-content');
+ let audience='teacher';
+ const render=()=>{
+  const pack=buildLocalMarketingDraft(draft,kind,audience);
+  actions.replaceChildren(...[['teacher','先生向け'],['parent','保護者向け']].map(([id,label])=>button(label,()=>{audience=id;render();actions.querySelector('[aria-pressed="true"]')?.focus();},{pressed:audience===id})));
+  content.replaceChildren(el('p',pack.notice,'notice'));
+  for(const [id,label] of Object.entries(pack.channelLabels)){
+   const section=el('section',undefined,'intro-card'),h=el('h4',label),t=el('textarea');t.readOnly=true;t.value=pack.channels[id];t.setAttribute('aria-label',label);
+   const status=el('p','','muted');status.setAttribute('role','status');
+   const copy=button('原稿をコピー（未承認）',async()=>{t.focus();t.select();try{await navigator.clipboard.writeText(t.value);if(section.contains(status))status.textContent='内部編集用の原稿をコピーしました。';}catch{if(section.contains(status))status.textContent='原稿を選択しました。端末のコピー操作を使ってください。';}});
+   section.append(h,t,copy,status);content.append(section);
+  }
+  const all=el('textarea');all.readOnly=true;all.value=pack.bundle;all.setAttribute('aria-label','全媒体の内部編集用原稿');
+  const status=el('p','','muted');status.setAttribute('role','status');
+  content.append(el('h4','全媒体まとめ'),all,button('全原稿をコピー（未承認）',async()=>{all.focus();all.select();try{await navigator.clipboard.writeText(all.value);if(content.contains(status))status.textContent='内部編集用の全原稿をコピーしました。';}catch{if(content.contains(status))status.textContent='原稿を選択しました。端末のコピー操作を使ってください。';}}),status);
+ };
+ panel.append(actions,content);
+ // Only render when the operator opens the section.
+ panel.addEventListener('toggle',()=>{if(panel.open&&!content.childElementCount)render();});
+ return panel;
+}
 function introductionPreview(draft,kind){
  const panel=el('section',undefined,'intro-preview');
  panel.append(el('p','LOCAL PREVIEW ｜ 未公開の紹介ページ構成案','intro-kicker'));
@@ -59,7 +84,7 @@ function introductionPreview(draft,kind){
   card.append(el('div',slot.kind==='actual-video'?'動画素材の予定枠':slot.kind==='editorial-graphic'?'紹介画像の予定枠':'実画面の予定枠','intro-placeholder'),el('h4',slot.label),el('p',slot.requirement));
   slots.append(card);
  }
- panel.append(slots,el('p','正式な学年・単元対応、実機、権利、撮影、掲載は未確認・未承認。素材枠は見本であり実教材の画面ではありません。','muted'));
+ panel.append(slots,el('p','正式な学年・単元対応、実機、権利、撮影、掲載は未確認・未承認。素材枠は見本であり実教材の画面ではありません。','muted'),marketingPreview(draft,kind));
  return panel;
 }
 function renderStage(){

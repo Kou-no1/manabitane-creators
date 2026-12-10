@@ -105,6 +105,13 @@ try{
  assert.equal(await contains('#unit-introduction','撮影保留：確認事項の解消'),true);
  assert.equal(await contains('#unit-introduction','素材の準備計画（実画像・動画なし）'),true);
  assert.equal(await evalJS('document.querySelectorAll("#unit-introduction a,#unit-introduction img,#unit-introduction video").length'),0);
+ await click('#unit-introduction .marketing-preview summary');
+ await waitText('#unit-introduction .marketing-content','内部編集用・未承認・投稿不可');
+ assert.equal(await evalJS('document.querySelector("#unit-introduction textarea[aria-label=\'Threads投稿案\']").value.includes("授業や教材研究")'),true);
+ await evalJS('Array.from(document.querySelectorAll("#unit-introduction .marketing-preview button")).find(b=>b.textContent==="保護者向け").click()');
+ assert.equal(await evalJS('document.querySelector("#unit-introduction textarea[aria-label=\'Threads投稿案\']").value.includes("家庭での学び")'),true);
+ assert.equal(await evalJS('document.querySelector("#unit-introduction textarea[aria-label=\'全媒体の内部編集用原稿\']").value.includes("保留")'),true);
+ await layout(320);
  assert.equal(await contains('#pending','架空 未着手'),true);
  assert.equal(await contains('#stage-works','架空 発達段階'),true);
  assert.equal(await contains('#stage-works','撮影未承認'),true);
@@ -112,6 +119,9 @@ try{
  await click('#stage-works details summary');
  assert.equal(await contains('#stage-works','撮影保留：確認事項の解消'),true);
  assert.ok((await evalJS('document.getElementById("stage-handoff-demo-stage").value')).includes('未送信'));
+ await click('#stage-works .marketing-preview summary');
+ await waitText('#stage-works .marketing-content','内部編集用・未承認・投稿不可');
+ assert.equal(await evalJS('document.querySelector("#stage-works textarea[aria-label=\'note紹介記事案\']").value.includes("比較する")'),true);
  await layout(320);await layout(1024);
  await evalJS('(()=>{const e=document.getElementById("search");e.value="ＤＥＭＯ－Ｂ";e.dispatchEvent(new Event("input",{bubbles:true}));})()');
  assert.equal(await contains('#result-count','1作品'),true);

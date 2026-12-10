@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash,webcrypto} from 'node:crypto';
 import http from 'node:http';
 import {prepareWorkbench,gitBlobHash,filterWorkbench,MAX_FILE_BYTES} from '../src/workbench-model.mjs';
+import {buildLocalMarketingDraft} from '../src/local-marketing-drafts.mjs';
 import {createReviewWorkbench} from '../src/review-workbench-http.mjs';
 const enc=x=>new TextEncoder().encode(JSON.stringify(x));
 const blobOf=raw=>createHash('sha1').update(Buffer.from('blob '+raw.length+'\0')).update(raw).digest('hex');
@@ -70,4 +71,23 @@ test('unit editorial layout preserves source-review holds and no authorization',
  assert.equal(matching.media.captureBlocked,false);
  assert.equal(matching.captureAuthorized,false);
  assert.equal(matching.publicationApproved,false);
+});
+
+test('local unit marketing drafts preserve hold and remain unapproved for both audiences',async()=>{
+ const r=await build(),draft=r.works.find(x=>x.appId==='demo-b').introduction;
+ const teacher=buildLocalMarketingDraft(draft,'unit','teacher'),parent=buildLocalMarketingDraft(draft,'unit','parent');
+ assert.notEqual(teacher.channels.threads,parent.channels.threads);
+ for(const pack of [teacher,parent]){
+  assert.equal(pack.captureBlocked,true);assert.equal(pack.publicationApproved,false);assert.equal(pack.sendEnabled,false);assert.equal(pack.actualAssets,0);
+  assert.deepEqual(Object.keys(pack.channels),['threads','note','youtube','ogp']);
+  for(const text of Object.values(pack.channels)){assert.match(text,/内部編集用・未承認・投稿不可/);assert.match(text,/保留/);assert.doesNotMatch(text,/https?:\/\//);}
+  assert.ok(pack.bundle.includes('25秒構成案'));
+ }
+ assert.throws(()=>buildLocalMarketingDraft({...draft,publicationApproved:true},'unit','teacher'));
+ assert.throws(()=>buildLocalMarketingDraft(draft,'unit','student'));
+});
+test('stage marketing does not turn developmental stage into formal grade assignment',()=>{
+ const draft={title:'架空の準備',stageLabels:['幼児期'],learningGoals:['比べる'],learningUse:['親子で試す'],publicationApproved:false,captureAuthorized:false,launchEnabled:false,metadataDraft:{indexable:false},media:{mode:'capture-plan-only',assetsReady:false,captureBlocked:false}};
+ const p=buildLocalMarketingDraft(draft,'stage','parent');
+ assert.match(p.channels.note,/幼児期/);assert.match(p.channels.note,/親子で試す/);assert.match(p.notice,/正式配当/);assert.match(p.notice,/別途確認と許可/);assert.equal(p.publicationApproved,false);
 });
