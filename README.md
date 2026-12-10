@@ -87,3 +87,6 @@ Node 20以降で `node scripts/build-static-preview.mjs` を実行し、`dist/st
 
 ## v0.1.24
 ローカル照合記録に内容修正優先・範囲未確認等のフラグを追加。内容修正が必要な作品は素材撮影計画を保留扱いにする。既存schema 1記録は互換維持。実作品の審査記録はローカルのみ。
+
+## v0.1.25
+資料照合から作品別の開発引き継ぎ原稿を生成する `npm run prepare:handoffs` を追加。修正優先と重点確認、根拠版、再確認条件を分離。未送信・未承認。[仕様](docs/LOCAL_REVIEW_HANDOFF.md)
