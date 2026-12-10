@@ -78,6 +78,7 @@ try{
  await send('Emulation.setDeviceMetricsOverride',{width:320,height:900,deviceScaleFactor:1,mobile:false});await layout(320,'analytics narrow');
  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});
  await go('#author-analytics?role=child');assert.equal(await contains('作品を表示できません'),true);
+ await go('#home?role=teacher');assert.equal(await contains('Creators 参加準備・セルフチェック'),true);
  await go('#creator-prep?role=teacher');await layout(390,'creator preparation');
  assert.equal(await contains('登録前のセルフチェック'),true);
  assert.equal(await evalJS('document.querySelectorAll("[data-prep-item]").length'),8);
@@ -108,8 +109,11 @@ try{
  assert.equal(await has('[data-app="demo-times"]'),true);
  await click('[data-app="demo-times"]');
  assert.equal(await contains('かけ算タイル'),true);
- await click('[data-preview-step="1"]');
+ assert.equal(await contains('学ぶ力の目安'),true);
+ await click('.visual-step-nav [data-preview-step="1"]');
  assert.equal(await evalJS('document.querySelector(\'[data-preview-step="1"]\').getAttribute("aria-pressed")'),"true");
+ assert.equal(await contains('STEP 2 / 3'),true);
+ await click('.visual-step-nav [data-preview-step="2"]');assert.equal(await contains('手順の見本はここまで'),true);
  await click('[data-launch="demo-times"]');
  assert.equal(await evalJS('document.querySelector("#dialog").open'),true);
  await click('#dlg-close');

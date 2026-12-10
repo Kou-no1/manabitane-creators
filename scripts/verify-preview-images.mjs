@@ -49,7 +49,7 @@ export async function verifyPreviewImages(browser,scratch,file,targets){
   await send('Network.setBlockedURLs',{urls:['http://*','https://*']});
   await send('Emulation.setDeviceMetricsOverride',{width:1024,height:900,deviceScaleFactor:1,mobile:false});
   for(const t of targets){
-   const target=pathToFileURL(file).href+'#app/'+t.id+'?role=child',selector='#main .work-media img[src="'+t.path+'"]';
+   const target=pathToFileURL(file).href+'#app/'+t.id+'?role='+t.role,selector='#main .work-media img[src="'+t.path+'"]';
    const navigation=await send('Page.navigate',{url:target});if(navigation.errorText)throw Error(navigation.errorText);
    await wait(async()=>{
     try{return await evalJS('location.href==='+JSON.stringify(target)+' && document.readyState==="complete" && !!document.querySelector('+JSON.stringify(selector)+')');}

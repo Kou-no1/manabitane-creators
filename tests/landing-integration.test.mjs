@@ -28,6 +28,7 @@ assert.equal(Boolean((()=>api.route("#home?role=child&grade=e2").includes('data-
 assert.equal(Boolean((()=>api.route("#home?role=child&subject=%E7%AE%97%E6%95%B0").includes('data-clear-filter="subject"'))()),true,"selected subject removable");
 assert.equal(Boolean((()=>api.route("#home?role=child").includes("実画面・動画は未取得"))()),true,"fallback labeled on catalog");
 assert.equal(Boolean((()=>api.route("#app/demo-times?role=child").includes("実画面・動画は未取得"))()),true,"fallback labeled on detail");
+assert.match(api.route("#app/demo-times?role=child"),/学ぶ力の目安/);assert.match(api.route("#app/demo-times?role=child"),/次の手順/);assert.match(api.route("#app/demo-times?role=child"),/説明用・実画面ではない/);
 assert.equal(Boolean((()=>api.route("#home").includes("高コントラスト")&&api.route("#home").includes("文字を大きく"))()),true,"display settings present");
 assert.equal(Boolean((()=>!api.route("#home").includes('src="media/'))()),true,"no broken media request in initial demo");
 });
