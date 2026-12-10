@@ -105,7 +105,13 @@ try{
  await send('Emulation.setDeviceMetricsOverride',{width:1024,height:900,deviceScaleFactor:1,mobile:false});await layout(1024,'paper quality wide');
  const printed=await send('Page.printToPDF',{preferCSSPageSize:true,printBackground:false,displayHeaderFooter:false});
  const pdf=Buffer.from(printed.data,'base64');assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
- assert.equal((pdf.toString('latin1').match(/\\/Type\\s*\\/Page\\b/g)||[]).length,2,'two-page A4 print smoke');
+ const pdfText=pdf.toString('latin1');
+ assert.equal((pdfText.match(/\/Type\s*\/Page\b/g)||[]).length,2,'two-page A4 print smoke');
+ const boxes=[...pdfText.matchAll(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/g)];
+ assert.ok(boxes.length>=1,'PDF media boxes present');
+ for(const box of boxes){assert.ok(Math.abs(Number(box[1])-595.28)<3,'A4 width');assert.ok(Math.abs(Number(box[2])-841.89)<3,'A4 height');}
+ assert.equal(await evalJS('document.querySelectorAll("[data-paper-page=student] .paper-writing span").length'),4);
+ console.log('PASS A4 PDF structure: two pages, portrait size, answer separation and two writing lines per exercise; manual visual review not performed');
  await go('#paper-quality?role=parent');assert.equal(await contains('作品を表示できません'),true);
  await go('#paper-quality?role=teacher');assert.equal(await evalJS('document.querySelectorAll("[data-paper-criterion]").length'),0);
  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});

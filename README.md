@@ -1,6 +1,6 @@
 # まなびたね Creators / 開発ブランチ
 
-Phase 1.39 / v0.1.39 — 開発用。GitHub Pages・自動デプロイなし。本番公開・外部募集・実データ掲載は未承認。
+Phase 1.40 / v0.1.40 — 開発用。GitHub Pages・自動デプロイなし。本番公開・外部募集・実データ掲載は未承認。
 
 - demo/index.html: 前回の架空カタログ・学年検索・詳細・作者ページの操作試作
 - demo/review.html: 同一タブの統合審査デモへの案内（認証・実台帳なし）
@@ -132,3 +132,6 @@ Node 20以降で `node scripts/build-static-preview.mjs` を実行し、`dist/st
 
 ## v0.1.39
 00マスターv2.7（2026-12-10）とP01/P02を再確認。任意の紙教材品質確認8項目と、架空Originals算数のA4問題・解答解説の2ページ印刷試作を追加。実素材・学年正式配当・配布・販売は未承認。[仕様](docs/WORKSHEET_QUALITY.md)
+
+## v0.1.40
+紙教材の考え方記入欄を2行・印刷22mmに拡張。v0.1.39のChromium印刷テストの正規表現構文エラーを修正し、A4寸法と2ページ構成を検査。目視・実寸印刷は未確認。[仕様](docs/WORKSHEET_QUALITY.md)

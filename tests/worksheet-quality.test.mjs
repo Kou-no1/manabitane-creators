@@ -27,6 +27,6 @@ test('independent Originals sample uses canonical grouping and separate answer p
  assert.equal((student.match(/class="paper-dot"/g)||[]).length,27);assert.equal((answer.match(/class="paper-dot"/g)||[]).length,27);
  assert.equal((student.match(/class="paper-group"/g)||[]).length,7);assert.equal((answer.match(/class="paper-group"/g)||[]).length,7);
  assert.doesNotMatch(student,/3 × 4 ＝ 12|5 × 3 ＝ 15/);assert.match(answer,/3 × 4 ＝ 12/);assert.match(answer,/5 × 3 ＝ 15/);
- assert.equal((student.match(/class="paper-writing"/g)||[]).length,2);assert.match(html,/配布・販売不可/);assert.doesNotMatch(html,/https?:\/\/|<input|<script/);
+ assert.equal((student.match(/class="paper-writing"/g)||[]).length,2);assert.equal((student.match(/<span><\/span><span><\/span>/g)||[]).length,2);assert.match(html,/配布・販売不可/);assert.doesNotMatch(html,/https?:\/\/|<input|<script/);
  assert.equal(paperSample(app,false),null);assert.equal(paperSample({...app,ownerType:'creator'},true),null);assert.equal(paperSample({...app,url:'https://example.com/'},true),null);
 });
