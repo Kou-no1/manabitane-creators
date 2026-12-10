@@ -93,3 +93,6 @@ Node 20以降で `node scripts/build-static-preview.mjs` を実行し、`dist/st
 
 ## v0.1.26
 根拠ファイルのHEAD観測情報と照合記録を比較する `npm run audit:source-review`。変更・未確認時は再確認、SHA一致でも既存修正指摘は解除しない。[仕様](docs/LOCAL_SOURCE_REVIEW.md)
+
+## v0.1.27
+`npm run review:local` で単元照合・根拠版確認の専用ローカル画面。実データはブラウザー内のみ。公開・修正完了判定なし。[仕様](docs/REVIEW_WORKBENCH.md)

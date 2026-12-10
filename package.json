@@ -1,6 +1,6 @@
 {
   "name": "manabitane-creators",
-  "version": "0.1.26",
+  "version": "0.1.27",
   "private": true,
   "type": "module",
   "engines": {
@@ -21,6 +21,7 @@
     "audit:crosswalk": "node scripts/audit-crosswalk.mjs",
     "prepare:introductions": "node scripts/prepare-introductions.mjs",
     "prepare:handoffs": "node scripts/prepare-handoffs.mjs",
-    "audit:source-review": "node scripts/audit-source-review.mjs"
+    "audit:source-review": "node scripts/audit-source-review.mjs",
+    "review:local": "node scripts/review-local.mjs"
   }
 }
