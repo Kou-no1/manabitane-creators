@@ -90,3 +90,6 @@ Node 20以降で `node scripts/build-static-preview.mjs` を実行し、`dist/st
 
 ## v0.1.25
 資料照合から作品別の開発引き継ぎ原稿を生成する `npm run prepare:handoffs` を追加。修正優先と重点確認、根拠版、再確認条件を分離。未送信・未承認。[仕様](docs/LOCAL_REVIEW_HANDOFF.md)
+
+## v0.1.26
+根拠ファイルのHEAD観測情報と照合記録を比較する `npm run audit:source-review`。変更・未確認時は再確認、SHA一致でも既存修正指摘は解除しない。[仕様](docs/LOCAL_SOURCE_REVIEW.md)
