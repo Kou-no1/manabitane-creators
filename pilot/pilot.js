@@ -4,7 +4,7 @@ const states={draft:'下書き',submitted:'申請済み',reviewing:'審査中',c
 const roleLabels={author:'架空作者',reviewer:'架空審査担当',approver:'架空最終承認担当'};
 const actionLabels={submit:'架空申請を提出する',start:'審査を開始する',candidate:'掲載候補にする',changes:'修正を依頼する',reject:'見送り',publish:'この版を明示承認する',suspend:'掲載を停止する',update:'旧承認を解除して再審査へ',withdraw:'掲載を撤回する'};
 const policy={author:{draft:['submit'],changes_requested:['submit']},reviewer:{submitted:['start'],reviewing:['candidate','changes','reject'],approved_candidate:['start'],suspended:['start']},approver:{approved_candidate:['publish'],published:['suspend','update','withdraw'],suspended:['withdraw']}};
-let credential='',session=null,works=[],selected='',busy=false,audience='child',publicSeq=0,publicBusy=false,reportData=null;
+let credential='',session=null,works=[],selected='',busy=false,audience='child',publicSeq=0,publicBusy=false,reportData=null,queueData=null,queueFilter='all';
 function el(tag,text,cls){
  const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;
 }
@@ -21,7 +21,7 @@ async function api(route,body,auth=true){
 }
 function errorText(e){return ({401:'試験資格が無効です。再接続してください。',403:'この操作の権限がありません。',404:'対象作品が見つかりません。',409:'状態・版・未対応相談または作者依頼を確認してください。',503:'台帳の保存状態に問題があります。公開・操作を中断しました。',400:'入力・操作条件を確認してください。'})[e?.status]||'通信または操作に失敗しました。状態を更新して確認してください。';}
 function resetSession(){
- credential='';session=null;works=[];selected='';$('credential').value='';$('identity').textContent='';$('works').replaceChildren();$('detail').replaceChildren();$('audit').replaceChildren();$('audit-panel').hidden=true;$('summary').replaceChildren();$('summary-panel').hidden=true;clearReport();$('report-panel').hidden=true;$('report-after').value='0';$('report-budget').value='120';$('workspace').hidden=true;$('login-panel').hidden=false;
+ credential='';session=null;works=[];selected='';$('credential').value='';$('identity').textContent='';$('works').replaceChildren();$('detail').replaceChildren();$('audit').replaceChildren();$('audit-panel').hidden=true;$('summary').replaceChildren();$('summary-panel').hidden=true;clearQueue(true);clearReport();$('report-panel').hidden=true;$('report-after').value='0';$('report-budget').value='120';$('workspace').hidden=true;$('login-panel').hidden=false;
 }
 async function privateRun(fn){
  if(busy)return;busy=true;controls(true);
@@ -122,9 +122,10 @@ function renderWorks(){
  if(!works.some(w=>w.appId===selected))selected=works[0].appId;showWork(selected);
 }
 async function loadWorks(){
+ clearQueue(false);
  const data=await api('/private/works');
  works=data.works;renderWorks();
- if(session.actor.role!=='author')await loadSummary();
+ if(session.actor.role!=='author'){await loadSummary();await loadQueue();}
 }
 async function move(row,action,extra={}){
  await privateRun(async()=>{
@@ -144,6 +145,48 @@ async function loadSummary(){
  }
  $('summary').append(el('p','訪問・送客：未計測','muted'));
 }
+function clearQueue(reset){
+ queueData=null;$('queue-panel').hidden=true;for(const id of ['queue-summary','queue-filters','queue-list'])$(id).replaceChildren();$('queue-count').textContent='';
+ if(reset){queueFilter='all';$('queue-search').value='';}
+}
+async function loadQueue(){
+ const q=await api('/private/queue');
+ if(q.mode!=='fictional-operator-queue'||q.role!==session.actor.role||q.automaticActions!==false)throw Error('wrong queue scope');
+ queueData=q;$('queue-panel').hidden=false;renderQueue();
+}
+function renderQueue(){
+ if(!queueData||!session||session.actor.role==='author')return;
+ const q=queueData,s=q.summary;
+ $('queue-summary').replaceChildren(...[['対応対象の作品',s.works],['優先相談の作品',s.urgentWorks],['優先相談の件数',s.urgentCases],['現在の役割が次の担当',s.ownRole]].map(([label,n])=>{const card=el('div',undefined,'summary-item');card.append(el('span',label),el('strong',String(n)));return card;}));
+ $('queue-filters').replaceChildren(...[['all','すべて'],['mine','現在の担当'],...Object.entries(q.categories)].map(([k,label])=>{
+  const n=k==='all'?s.works:k==='mine'?s.ownRole:s.counts[k];
+  const b=button(label+' '+n,()=>{if(busy)return;queueFilter=k;renderQueue();$('queue-filters').querySelector('[aria-pressed=true]')?.focus();},{secondary:true,pressed:k===queueFilter});b.dataset.queueFilter=k;return b;
+ }));
+ const query=$('queue-search').value.normalize('NFKC').trim().toLowerCase().slice(0,120);
+ const filtered=q.rows.filter(r=>(queueFilter==='all'||queueFilter==='mine'&&r.next.forCurrentRole||r.category===queueFilter)&&(!query||(r.title+' '+r.appId).normalize('NFKC').toLowerCase().includes(query)));
+ $('queue-count').textContent='操作番号 '+q.sequence+' ｜ '+filtered.length+'作品（主区分で重複なし）';
+ const root=$('queue-list');root.replaceChildren();
+ for(const r of filtered){
+  const card=el('article',undefined,'queue-card'+(r.category==='urgent'?' queue-urgent':''));card.dataset.queueApp=r.appId;
+  card.append(el('h3',r.title),el('p',q.categories[r.category]+' ｜ '+(states[r.status]||r.status)+' ｜ '+(r.visible?'模擬掲載中':'非掲載'),'muted'));
+  if(r.signals.length>1)card.append(el('p','関連：'+r.signals.slice(1).map(k=>q.categories[k]).join('・'),'muted'));
+  if(r.urgentCount||r.normalCount||r.openRequests)card.append(el('p','優先 '+r.urgentCount+'件・通常 '+r.normalCount+'件・作者依頼 '+r.openRequests+'件'+(r.staleRequests?'（古い依頼 '+r.staleRequests+'件）':'')));
+  card.append(el('strong','次の担当：'+(roleLabels[r.next.owner]||r.next.owner)),el('p',r.next.text));
+  if(['reviewing','approved_candidate'].includes(r.status)){
+   card.append(el('p','確認済みの架空証跡 '+r.checks.confirmed+' / '+r.checks.total+' 項目','muted'));
+   if(r.checks.missing.length){const details=el('details');details.append(el('summary','未確認の項目を表示'));const ul=el('ul');for(const g of r.checks.missing)ul.append(el('li',g.label));details.append(ul);card.append(details);}
+  }
+  card.append(button('作品の詳細・既存操作を確認',()=>{
+   if(busy)return;
+   const row=works.find(w=>w.appId===r.appId);
+   if(!row||row.version!==r.version){setMessage('一覧と作品の版が一致しません。台帳を更新してください。');return;}
+   showWork(r.appId);const h=$('detail').querySelector('h2');if(h){h.tabIndex=-1;h.focus();}
+  },{secondary:true}));
+  root.append(card);
+ }
+ if(!filtered.length)root.append(el('p','該当する対応対象はありません。','muted'));
+}
+$('queue-search').addEventListener('input',()=>{if(!busy)renderQueue();});
 function clearReport(){
  reportData=null;$('report-result').hidden=true;$('report-text').value='';$('report-range').textContent='';$('report-plan').replaceChildren();$('report-note').textContent='';
 }

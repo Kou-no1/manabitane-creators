@@ -87,13 +87,17 @@ try{
  assert.equal(await has('#works [data-app-id="demo-frac"]'),false);
  assert.equal(await shown('#audit-panel'),false);
  assert.equal(await shown('#report-panel'),false);
+ assert.equal(await shown('#queue-panel'),false);
  await choose('demo-review-lab');await layout(320);
  const declarations=await evalJS('[...document.querySelectorAll("[id^=declaration-]")].map(e=>e.id)');
  assert.equal(declarations.length,6);assert.equal(await evalJS('document.querySelector("#action-submit").disabled'),true);
  for(const id of declarations)await click('#'+id);
  await runAction('#action-submit');await waitText('#detail','申請済み');await logout();
  await login('mock-reviewer');
- await choose('demo-review-lab');await runAction('#action-start');await waitText('#detail','審査中');
+ await waitText('#queue-list','新規・再提出');assert.equal(await shown('#queue-panel'),true);
+ await click('#queue-list [data-queue-app="demo-review-lab"] button');await waitText('#detail','申請済み');
+ await runAction('#action-start');await waitText('#detail','審査中');
+ await waitText('#queue-list','確認済みの架空証跡 0 / 15');await layout(320);
  const gates=await evalJS('[...document.querySelectorAll("[id^=gate-]")].map(e=>e.id)');assert.equal(gates.length,15);
  assert.equal(await evalJS('document.querySelector("#action-candidate").disabled'),true);
  for(let i=0;i<gates.length;i++){
@@ -101,6 +105,7 @@ try{
   await waitText('#detail',(i+1)+' / 15 項目');
  }
  await runAction('#action-candidate');await waitText('#detail','承認待ち');
+ await waitText('#queue-list','最終確認待ち');
  assert.equal(await has('#action-publish'),false);await logout();
  await login('mock-approver');await choose('demo-review-lab');
  assert.equal(await evalJS('document.querySelector("#action-publish").disabled'),true);
@@ -114,6 +119,12 @@ try{
  await runAction('#request-url');await waitText('#detail','未対応');assert.equal(await has('#report-privacy'),false);
  await logout();await login('mock-reviewer');await choose('demo-water');
  await runAction('#report-privacy');await waitText('#detail','優先相談が未対応');
+ await waitText('#queue-list','優先相談');assert.equal(await contains('#queue-list','最終承認担当へ優先相談'),true);
+ await click('#queue-filters [data-queue-filter="urgent"]');assert.equal(await contains('#queue-count','1作品'),true);
+ await evalJS('(()=>{const n=document.getElementById("queue-search");n.value="no-such-work";n.dispatchEvent(new Event("input",{bubbles:true}));})()');
+ assert.equal(await contains('#queue-count','0作品'),true);
+ await evalJS('(()=>{const n=document.getElementById("queue-search");n.value="";n.dispatchEvent(new Event("input",{bubbles:true}));})()');
+ await click('#queue-filters [data-queue-filter="all"]');
  assert.equal(await has('#accept-mock-request-01'),false);
  assert.equal(await evalJS('document.querySelector("#works button").dataset.appId'),'demo-water');
  await click('#report-generate');await waitUntil(()=>shown('#report-result'),'report generated');
@@ -129,6 +140,7 @@ try{
  assert.equal(await evalJS('document.querySelector("#resolve-mock-case-01").disabled'),true);
  await runAction('#action-suspend');await waitText('#detail','停止');
  await runAction('#resolve-mock-case-01');await waitText('#detail','対応済み');
+ await waitText('#queue-list','古い依頼の終了処理');
  await runAction('#close-mock-request-01');await waitText('#detail','版・状態変更のため終了');
  assert.equal(ledger.publicWork('demo-water'),null);
  assert.equal(ledger.operationsSummary(ledger.tokens['mock-approver']).urgent,0);
@@ -147,6 +159,7 @@ try{
  const csvFile=fs.readdirSync(downloadDir).find(f=>f.endsWith('.csv')),csv=fs.readFileSync(path.join(downloadDir,csvFile),'utf8');
  assert.ok(csv.startsWith('\uFEFF')&&csv.includes('未計測')&&!csv.includes('mock-author'));
  await logout();assert.equal(await evalJS('document.getElementById("report-text").value'),"");
+ assert.equal(await shown('#queue-panel'),false);assert.equal(await evalJS('document.getElementById("queue-list").childElementCount'),0);
  await login('mock-approver');
  console.log('PASS pilot report: role isolation, urgent hold, budget changes, aggregate CSV download and session cleanup');
  await click('#revoke');await waitText('#message','試験資格を失効しました');

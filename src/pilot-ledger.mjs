@@ -4,6 +4,7 @@ import {GATES,demoFixture,initReviewBook,makePendingFixture,reviewMove,reviewChe
 import {INTAKE_KEYS} from './operations-demo.mjs';
 import {CASE_ROLES,hasUrgent,hasOpenRequest,caseRows,caseCommand} from './pilot-cases.mjs';
 import {buildPilotReport} from './pilot-report.mjs';
+import {buildPilotReviewQueue} from './pilot-review-queue.mjs';
 
 const clone=v=>structuredClone(v);
 const digest=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -153,6 +154,11 @@ export function createPilotLedger(catalog,{replay=[],persist=null}={}){
   const statusCounts=Object.fromEntries(Object.keys(policy).map(k=>[k,rows.filter(x=>x.r.status===k).length]));
   return {mode:'fictional',scope:'current-ledger',total:rows.length,visible:rows.filter(x=>boundVisible(x.a,x.r)).length,statusCounts,urgent:rows.reduce((n,x)=>n+x.r.incidents.filter(i=>i.status==='open'&&i.priority==='urgent').length,0),normal:rows.reduce((n,x)=>n+x.r.incidents.filter(i=>i.status==='open'&&i.priority==='normal').length,0),requests:rows.reduce((n,x)=>n+x.r.requests.filter(q=>q.status==='open').length,0),visits:null,outboundClicks:null};
  }
+ function operationsQueue(token){
+  const actor=actorRequired(token);
+  if(!['reviewer','approver'].includes(actor.role))throw statusError(403,'role forbidden');
+  return buildPilotReviewQueue(apps.filter(a=>a.ownerType==='creator').map(a=>privateRow(actor,a,records.get(a.appId))),actor.role,sequence);
+ }
  function operationsReport(token,options){return buildPilotReport(operationsSummary(token),audit,options);}
  function revoke(token){
   const actor=actorRequired(token);sessions.delete(digest(token));return {revoked:true,role:actor.role};
@@ -162,5 +168,5 @@ export function createPilotLedger(catalog,{replay=[],persist=null}={}){
   move(tokens[event.actorId],event.appId,event.body);
  }
  replaying=false;
- return {tokens:Object.freeze({...tokens}),authenticate,myWorks,getWork,publicList,publicWork,publicAuthors,move,auditLog,operationsSummary,operationsReport,revoke,journalSnapshot:()=>{healthy();return clone(journal);}};
+ return {tokens:Object.freeze({...tokens}),authenticate,myWorks,getWork,publicList,publicWork,publicAuthors,move,auditLog,operationsSummary,operationsQueue,operationsReport,revoke,journalSnapshot:()=>{healthy();return clone(journal);}};
 }

@@ -1,6 +1,6 @@
 # まなびたね Creators / 開発ブランチ
 
-Phase 1.35 / v0.1.35 — 開発用。GitHub Pages・自動デプロイなし。本番公開・外部募集・実データ掲載は未承認。
+Phase 1.36 / v0.1.36 — 開発用。GitHub Pages・自動デプロイなし。本番公開・外部募集・実データ掲載は未承認。
 
 - demo/index.html: 前回の架空カタログ・学年検索・詳細・作者ページの操作試作
 - demo/review.html: 同一タブの統合審査デモへの案内（認証・実台帳なし）
@@ -120,3 +120,6 @@ Node 20以降で `node scripts/build-static-preview.mjs` を実行し、`dist/st
 
 ## v0.1.35
 静的見本の検索意図候補・固有メタ情報と内部リンク監査を追加。`npm run audit:seo` は架空4シナリオをメモリ内で検査。ローカル生成前の監査、noindex維持。実検索需要・順位・検索登録は未確認・未実施。[仕様](docs/SEO_PREVIEW_AUDIT.md)
+
+## v0.1.36
+架空のローカル運営台帳に、役割別・対応優先度・未確認審査項目の読み取り専用一覧を追加。既存の審査操作、台帳・公開状態・保存形式を変更しない。[仕様](docs/PILOT_REVIEW_QUEUE.md)

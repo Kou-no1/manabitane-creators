@@ -53,6 +53,7 @@ export function createPilotHttp(ledger){
    }
    if(method==='GET'&&p==='/private/works')return json(res,200,{mode:'fictional',works:ledger.myWorks(token)});
    if(method==='GET'&&p==='/private/summary')return json(res,200,ledger.operationsSummary(token));
+   if(method==='GET'&&p==='/private/queue')return json(res,200,ledger.operationsQueue(token));
    if(method==='POST'&&p==='/private/report'){
     if(!ledger.authenticate(token))throw problem(401,'authentication required');
     const options=await readBody(req);
