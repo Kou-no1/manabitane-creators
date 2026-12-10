@@ -27,7 +27,9 @@ const routeChecks=[
  ['#author-analytics?role=teacher',x=>x.includes('マーケティングダッシュボード')&&x.includes('固定の架空データ')&&x.includes('280')],
  ['#author-analytics?role=parent',x=>x.includes('作品を表示できません')],
  ['#creator-prep?role=teacher',x=>x.includes('登録前のセルフチェック')&&x.includes('未申請・未承認')],
- ['#creator-prep?role=child',x=>x.includes('作品を表示できません')]
+ ['#creator-prep?role=child',x=>x.includes('作品を表示できません')],
+ ['#paper-quality?role=teacher',x=>x.includes('紙教材の設計・品質確認')&&x.includes('data-paper-page="student"')&&x.includes('data-paper-page="answer"')],
+ ['#paper-quality?role=child',x=>x.includes('作品を表示できません')]
 ];
 try{
  let count=0;

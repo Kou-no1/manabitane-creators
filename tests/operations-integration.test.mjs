@@ -30,6 +30,11 @@ assert.match(api.route("#creator-prep?role=parent"),/作品を表示できませ
 assert.match(api.route("#creator-prep?role=child"),/作品を表示できません/);
 assert.match(api.route("#home?role=teacher"),/Creators 参加準備・セルフチェック/);
 assert.doesNotMatch(api.route("#home?role=parent"),/Creators 参加準備・セルフチェック/);
+assert.match(api.route("#paper-quality?role=teacher"),/紙教材の設計・品質確認/);
+assert.match(api.route("#paper-quality?role=teacher"),/data-paper-page="student"/);
+assert.match(api.route("#paper-quality?role=teacher"),/data-paper-page="answer"/);
+assert.match(api.route("#paper-quality?role=child"),/作品を表示できません/);
+assert.match(api.route("#paper-quality?role=parent"),/作品を表示できません/);
 api.route("#join?role=teacher");
 assert.equal(api.count(),10);
 assert.equal(Boolean((()=>api.completeIntake())()),true,"intake succeeds");
