@@ -2,6 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {GATES,makePendingFixture,initReviewBook,reviewMove,reviewCheck} from '../src/demo-review.mjs';
+import {creatorPortfolio} from '../src/creator-portfolio.mjs';
+import {demoProjection} from '../src/demo-review.mjs';
 import {buildStaticPreview} from '../src/static-preview.mjs';
 const catalog=JSON.parse(readFileSync(new URL('../demo/index.html',import.meta.url),'utf8').match(/<script[^>]*type="application\/json"[^>]*>([\s\S]*?)<\/script>/)[1]);
 const appPath=a=>'apps/'+a.slug+'/index.html';
@@ -47,3 +49,20 @@ test("no real sitemap",()=>assert.equal(Boolean(!base.files.has('sitemap.xml')&&
 test("manifest no production indexing",()=>assert.equal(Boolean(JSON.parse(base.files.get('seo-preview.json')).items.every(x=>x.indexable===false)),true));
 test("unknown author rejected",()=>assert.equal(Boolean((()=>{try{buildStaticPreview({...catalog,creators:[]},book);return false}catch{return true}})()),true));
 test("all stopped empty safe",()=>assert.equal(Boolean((()=>{const b=Object.fromEntries(Object.entries(book).map(([k,v])=>[k,{...v,status:'suspended',approval:null}]));const x=buildStaticPreview(catalog,b);return x.visibleCount===0&&x.counts.app===0&&x.counts.feature===0&&x.counts.author===0&&x.counts.grade===0&&allLinksResolve(x)})()),true));
+
+test('author portfolio projects only mock-visible work and has no credentials or private fields',()=>{
+ const c={...catalog.creators.find(x=>x.id==='demo-science'),privateContact:'PRIVATE_AUTHOR',qualification:'PRIVATE_AUTHOR'};
+ const p=creatorPortfolio(c,demoProjection(apps,book));assert.equal(p.count,1);assert.equal(p.verifiedIdentity,false);assert.equal(p.publicationApproved,false);assert.deepEqual(p.externalLinks,[]);
+ const q=creatorPortfolio(c,demoProjection(apps,{...book,'demo-review-lab':approved}));assert.equal(q.count,2);
+ const r=creatorPortfolio(c,demoProjection(apps,{...book,'demo-review-lab':stop}));assert.equal(r.count,1);
+ assert.ok(!r.goals.includes('観察の順序を考える'));assert.ok(!JSON.stringify(r).includes('PRIVATE_AUTHOR'));
+ assert.equal(creatorPortfolio({...c,displayName:'実在作者'},demoProjection(apps,book)),null);
+});
+test('static author and discovery pages contain portfolio and reflect suspension',()=>{
+ const path='authors/demo-science/index.html';
+ for(const x of [base,published,stopped]){const h=x.files.get(path);assert.match(h,/教科別の制作テーマ/);assert.match(h,/学習成果は未取得/);assert.match(h,/本人確認・資格/);assert.match(x.files.get('index.html'),/教材をつくる先生から探す/);}
+ assert.match(published.files.get(path),/2作品/);assert.match(stopped.files.get(path),/1作品/);
+ assert.doesNotMatch(stopped.files.get(path),/観察の順序を考える/);
+ const noTeacher=buildStaticPreview(catalog,{...book,'demo-timer':reviewMove(book['demo-timer'],'suspend')});
+ assert.doesNotMatch(noTeacher.files.get('index.html'),/ひかり先生/);
+});

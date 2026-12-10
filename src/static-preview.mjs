@@ -1,5 +1,6 @@
 import {demoFixture,makePendingFixture,initReviewBook,demoProjection} from './demo-review.mjs';
 import {editorialGuide,unitGroups} from './static-editorial.mjs';
+import {creatorPortfolio} from './creator-portfolio.mjs';
 
 const GRADES={early:"幼児",e1:"小学1年",e2:"小学2年",e3:"小学3年",e4:"小学4年",e5:"小学5年",e6:"小学6年",j1:"中学1年",j2:"中学2年",j3:"中学3年",high:"高校",any:"学年非限定"};
 const PURPOSES={basic:"基礎",practice:"復習",preview:"予想・先取り",explore:"探究",lesson:"授業",presentation:"提示・実演",tool:"授業準備"};
@@ -81,7 +82,11 @@ function buildStaticPreview(catalog,book,{includePending=true}={}){
  }
  for(const c of activeAuthors){
   const root="../../",list=visible.filter(a=>a.creatorId===c.id);
-  page(authorPath(c),c.displayName,"架空作者の紹介と作品一覧。",'<h1>'+esc(c.displayName)+'</h1><p>'+esc(c.profile)+'</p><p class="small">本人確認済み・公的認定の表示ではありません。</p><h2>この作者の作品</h2>'+cards(list,authors,root),"author");
+  const p=creatorPortfolio(c,list),owner=p.ownerTypes.map(t=>t==='creator'?'Creators｜外部作品':'Originals｜自社作品').join('・');
+  const pills=xs=>xs.map(x=>'<span class="tag">'+esc(x)+'</span>').join('');
+  const ul=xs=>'<ul>'+xs.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+  const body='<section class="portfolio-hero"><div class="portfolio-monogram" aria-hidden="true">'+esc(p.displayName.slice(0,1))+'</div><div><p class="small">作者ポートフォリオ｜架空</p><h1>'+esc(p.displayName)+'</h1><p>'+esc(owner)+'</p><p>'+esc(p.profile)+'</p><p class="small">本人確認・資格・在籍校・実績の表示ではありません。</p></div></section><div class="grid section"><article class="card"><h3>閲覧対象の作品（架空）</h3><p>'+p.count+'作品</p></article><article class="card"><h3>作品の教科・領域</h3><p>'+esc(p.subjects.join('・'))+'</p></article><article class="card"><h3>対象・利用目的</h3><p>'+esc(p.audiences.map(r=>({child:'子ども',parent:'保護者',teacher:'先生'})[r]).join('・'))+'</p></article></div><section class="card"><h2>大切にしたい学び（架空の制作テーマ）</h2><p class="small">閲覧できる作品のねらいとプロフィール文から表示。実際の教育観や専門資格の認定ではありません。</p>'+ul(p.goals)+'<h3>教材の利用目的</h3>'+pills(p.purposes.map(k=>PURPOSES[k]))+'<h3>学年の目安（未照合）</h3>'+pills(p.grades.map(k=>GRADES[k]))+'</section><section class="section"><h2>教科別の制作テーマ</h2><div class="grid">'+p.themes.map(t=>'<article class="card"><h3>'+esc(t.subject)+'</h3><p class="small">'+t.count+'作品の候補（教科の重複あり）</p>'+ul(t.goals)+'</article>').join('')+'</div></section><section class="card"><h2>こんな活用を考えられます</h2><p>利用条件と学習のねらいを確かめ、家庭や授業の活動と組み合わせる。</p><p class="small">編集上の活用提案。実際の授業事例・利用者の声・学習成果は未取得です。</p></section><section class="section"><h2>この作者の作品</h2>'+cards(list,authors,root)+'</section>';
+  page(authorPath(c),c.displayName,"架空作者の紹介と作品一覧。",body,"author");
  }
  for(const f of features){
   const root="../../";
@@ -99,9 +104,11 @@ function buildStaticPreview(catalog,book,{includePending=true}={}){
   page(gradePath(g),GRADES[g]+"の学習教材","対象学年の目安と教科・単元で探す架空の教材。",body,"grade");
  }
  const root="";
- const home='<h1>自分にぴったりの教材を見つけよう</h1><p>先生がつくる教材を学年・教科・目的から探す、静的な紹介ページの見本です。</p><section class="section"><h2>学年から探す</h2><div class="nav">'+grades.map(x=>link(gradePath(x.g),GRADES[x.g],root,"action")).join("")+'</div></section><section class="section"><h2>目的から探す・編集特集</h2><div class="grid">'+features.map(f=>'<article class="card"><h3>'+link(featurePath(f),f.title,root)+'</h3><p>'+esc(f.description)+'</p><p class="small">'+f.items.length+'件・架空例</p></article>').join("")+'</div></section><section><h2>Originals と Creators の作品</h2>'+cards(visible,authors,root)+'</section>';
+ const directory=activeAuthors.map(c=>creatorPortfolio(c,visible)).filter(p=>p?.ownerTypes.includes("creator"));
+ const authorDirectory=directory.length?'<section class="section"><h2>教材をつくる先生から探す</h2><p class="small">架空の作者・制作テーマ。本人確認や資格・実績ではありません。</p><div class="grid">'+directory.map(p=>'<article class="card"><h3>'+link(authorPath(p),p.displayName,"") + '</h3><p>'+esc(p.subjects.join("・"))+' ｜ '+p.count+'作品（架空）</p>'+link(authorPath(p),"プロフィール・作品を見る","","action")+'</article>').join("")+'</div></section>':"";
+ const home='<h1>自分にぴったりの教材を見つけよう</h1><p>先生がつくる教材を学年・教科・目的から探す、静的な紹介ページの見本です。</p><section class="section"><h2>学年から探す</h2><div class="nav">'+grades.map(x=>link(gradePath(x.g),GRADES[x.g],root,"action")).join("")+'</div></section><section class="section"><h2>目的から探す・編集特集</h2><div class="grid">'+features.map(f=>'<article class="card"><h3>'+link(featurePath(f),f.title,root)+'</h3><p>'+esc(f.description)+'</p><p class="small">'+f.items.length+'件・架空例</p></article>').join("")+'</div></section><section><h2>Originals と Creators の作品</h2>'+cards(visible,authors,root)+'</section>'+authorDirectory;
  page("index.html","学習アプリを探す","学年・教科・目的別の架空カタログ。",home,"home");
- put("assets/preview.css",CSS+"\n.guide-highlight{padding:18px;border-radius:14px;background:#e6f0e9;border:1px solid #b4cbbc}.guide-highlight h2{margin:6px 0}.prompts li{padding:7px 0}.nav{overflow-wrap:anywhere}\n");
+ put("assets/preview.css",CSS+"\n.portfolio-hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:start;padding:24px;border:1px solid #cbd7cd;border-radius:18px;background:#edf5ee;color:#17332e;overflow-wrap:anywhere}.portfolio-hero h1{margin:4px 0}.portfolio-hero .eyebrow{margin:0}.portfolio-monogram{display:grid;place-items:center;background:#173c35;color:#fff;border-radius:18px;width:70px;height:70px;font-size:32px;font-weight:850;flex:none}.portfolio-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}.portfolio-theme{min-width:0;overflow-wrap:anywhere}.portfolio-person{display:flex;align-items:center;gap:12px;text-decoration:none;border:1px solid #b6c9bc;border-radius:14px;padding:14px;background:#fff;color:#17332e;overflow-wrap:anywhere;min-width:0;min-height:86px}.portfolio-person .portfolio-monogram{width:46px;height:46px;font-size:22px;border-radius:12px}.portfolio-person small{display:block;color:#4d5f54}.portfolio-person span:last-child{min-width:0}.creator-directory{padding:20px 0}.portfolio-theme ul{padding-left:20px}@media(max-width:480px){.portfolio-hero{grid-template-columns:1fr;padding:16px;gap:8px}.portfolio-hero .portfolio-monogram{width:52px;height:52px;font-size:24px}}\n"+"\n.guide-highlight{padding:18px;border-radius:14px;background:#e6f0e9;border:1px solid #b4cbbc}.guide-highlight h2{margin:6px 0}.prompts li{padding:7px 0}.nav{overflow-wrap:anywhere}\n");
  put("robots.txt","User-agent: *\nDisallow: /\n");
  put("seo-preview.json",JSON.stringify({demo:true,indexable:false,canonicalOrigin:null,productionSitemap:false,items:pages},null,2)+"\n");
  put(".preview-owner.json",JSON.stringify({type:"manabitane-creators-static-preview",version:1})+"\n");

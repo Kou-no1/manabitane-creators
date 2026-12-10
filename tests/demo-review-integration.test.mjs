@@ -24,6 +24,12 @@ test("sequential demo route and review integration",()=>{
   assert.equal((()=>api.route("#review?role=child").includes("作品を表示できません"))(),true,"review child denied");
   assert.equal((()=>api.route("#review?role=constructor").includes("作品を表示できません"))(),true,"review unknown role denied");
   assert.equal((()=>api.count()===10)(),true,"initial count 10");
+  const author=api.route("#creator/demo-science?role=teacher");
+  assert.match(author,/作者ポートフォリオ/);assert.match(author,/教科別の制作テーマ/);assert.match(author,/1作品/);assert.match(author,/利用者の声・学習成果は未取得/);
+  assert.match(api.route("#home?role=parent"),/教材をつくる先生から探す/);
+  assert.doesNotMatch(api.route("#home?role=parent"),/ひかり先生/);
+  assert.doesNotMatch(api.route("#home?role=child"),/教材をつくる先生から探す/);
+  assert.match(api.route("#creator/demo-teacher?role=child"),/作品を表示できません/);
   assert.equal((()=>!api.route("#home?role=teacher").includes("水の観察カード（架空申請）"))(),true,"draft home excluded");
   assert.equal((()=>api.route("#app/demo-review-lab?role=teacher").includes("作品を表示できません"))(),true,"draft direct detail denied");
   assert.equal((()=>!api.route("#studio?role=teacher").includes("水の観察カード（架空申請）"))(),true,"draft studio excluded");
@@ -36,11 +42,13 @@ test("sequential demo route and review integration",()=>{
   assert.equal((()=>api.route("#home?role=teacher").includes("水の観察カード（架空申請）"))(),true,"published home appears");
   assert.equal((()=>{const x=api.route("#app/demo-review-lab?role=child");return x.includes("水の観察カード（架空申請）")&&x.includes("data-preview-step")&&x.includes("アプリで学ぶ")})(),true,"published direct detail and preview");
   assert.equal((()=>api.route("#creator/demo-science?role=teacher").includes("水の観察カード（架空申請）"))(),true,"published author appears");
+  assert.match(api.route("#creator/demo-science?role=teacher"),/2作品/);
   assert.equal((()=>api.route("#studio?role=teacher").includes("水の観察カード（架空申請）"))(),true,"published studio appears");
   assert.equal((()=>api.change("suspend")&&api.count()===10)(),true,"stop succeeds");
   assert.equal((()=>api.route("#app/demo-review-lab?role=teacher").includes("作品を表示できません"))(),true,"stopped direct denied");
   assert.equal((()=>!api.route("#home?role=teacher").includes("水の観察カード（架空申請）"))(),true,"stopped home excluded");
   assert.equal((()=>!api.route("#creator/demo-science?role=teacher").includes("水の観察カード（架空申請）"))(),true,"stopped author excluded");
+  assert.match(api.route("#creator/demo-science?role=teacher"),/1作品/);assert.doesNotMatch(api.route("#creator/demo-science?role=teacher"),/観察の順序を考える/);
   assert.equal((()=>!api.route("#studio?role=teacher").includes("水の観察カード（架空申請）"))(),true,"stopped studio excluded");
   assert.equal((()=>!api.route("#app/demo-water?role=teacher").includes("水の観察カード（架空申請）"))(),true,"stopped related excluded");
   assert.equal((()=>api.route("#app/demo-timer?role=child").includes("作品を表示できません"))(),true,"child detail blocks teacher tool");
