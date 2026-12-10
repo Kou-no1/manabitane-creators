@@ -1,6 +1,7 @@
 import {reviewCurriculumCrosswalk} from './curriculum-crosswalk.mjs';
 import {buildLocalReviewHandoffs,formatLocalReviewHandoff} from './local-review-handoff.mjs';
 import {buildLocalSourceReview} from './local-source-review.mjs';
+import {buildLocalIntroductionDrafts} from './local-introduction-drafts.mjs';
 import {reviewStageEvidence} from './local-stage-review.mjs';
 import {buildStageIntroductionDrafts,formatStageIntroductionDraft} from './stage-introduction-drafts.mjs';
 export const PRIORITIES={'correction-first':'内容修正を優先','focused-review':'重点確認','standard-review':'標準確認'};
@@ -22,7 +23,14 @@ export async function prepareWorkbench(rawCatalog,rawEvidence,rawObservation,sub
  stage.rows=stage.rows.map(w=>({...w,introduction:stageDraft.works.find(x=>x.appId===w.appId),handoff:formatStageIntroductionDraft(stageDraft,w.appId)}));
  const stageIds=new Set(stage.rows.map(x=>x.appId));
  const unreviewed=crosswalk.pending.filter(x=>!stageIds.has(x.appId));
- const work=review.works.map(w=>{const h=handoff.works.find(x=>x.appId===w.appId);return {...w,reasons:h.reasons,unreviewedPairs:h.unreviewedPairs,handoff:formatLocalReviewHandoff(handoff,w.appId)};});
+ const drafts=new Map(buildLocalIntroductionDrafts(catalog,evidence,blob).works.map(w=>[w.appId,w]));
+ const work=review.works.map(w=>{
+  const h=handoff.works.find(x=>x.appId===w.appId),draft=drafts.get(w.appId);
+  // The authoritative source-review hold may be stricter than the editorial draft.
+  // Always keep authorizations false, including when all recorded sources match.
+  const introduction={...draft,media:{...draft.media,captureBlocked:w.captureBlocked||draft.media.captureBlocked,next:w.captureBlocked?'根拠・修正事項を再確認するまで撮影保留。':draft.media.next},sourceStatus:w.sourceStatus,captureAuthorized:false,publicationApproved:false,launchEnabled:false};
+  return {...w,reasons:h.reasons,unreviewedPairs:h.unreviewedPairs,introduction,handoff:formatLocalReviewHandoff(handoff,w.appId)};
+ });
  const rank=w=>w.priority==='correction-first'?0:w.sourceStatus!=='matching-references'?1:w.captureBlocked?2:w.priority==='focused-review'?3:4;
  work.sort((a,b)=>rank(a)-rank(b)||a.appId.localeCompare(b.appId,'en'));
  return {mode:'local-review-workbench',catalogBlob:blob,observedOn:review.observedOn,summary:{...review.summary,eligible:crosswalk.summary.eligible,held:crosswalk.summary.held,unitReviewTotal:crosswalk.summary.unitReviewTotal,remainingWithoutEvidence:crosswalk.summary.remainingWithoutEvidence,purposeFirst:crosswalk.summary.purposeFirst,stageCaptureBlocked:stageDraft.summary.captureBlocked,documentedStageWorks:stage.summary.documentedStageWorks,eligibleStageWorks:stage.summary.eligibleStageWorks,documentedAnyWorks:work.length+stage.rows.length,unreviewedWorks:unreviewed.length},works:work,pending:crosswalk.pending,unreviewed,purposeFirst:crosswalk.purposeFirst,stage,files:review.files,publicationReady:false};

@@ -100,6 +100,11 @@ try{
  assert.equal(await shown('#workspace'),true);assert.equal(await contains('#result-count','2作品'),true);
  assert.equal(await contains('#detail','内容修正を優先'),true);assert.equal(await contains('#detail','素材撮影は保留'),true);
  assert.ok((await evalJS('document.getElementById("handoff").value')).includes('未送信'));
+ await click('#unit-introduction summary');
+ assert.equal(await contains('#unit-introduction','未公開の紹介ページ構成案'),true);
+ assert.equal(await contains('#unit-introduction','撮影保留：確認事項の解消'),true);
+ assert.equal(await contains('#unit-introduction','素材の準備計画（実画像・動画なし）'),true);
+ assert.equal(await evalJS('document.querySelectorAll("#unit-introduction a,#unit-introduction img,#unit-introduction video").length'),0);
  assert.equal(await contains('#pending','架空 未着手'),true);
  assert.equal(await contains('#stage-works','架空 発達段階'),true);
  assert.equal(await contains('#stage-works','撮影未承認'),true);
@@ -111,6 +116,7 @@ try{
  await evalJS('(()=>{const e=document.getElementById("search");e.value="ＤＥＭＯ－Ｂ";e.dispatchEvent(new Event("input",{bubbles:true}));})()');
  assert.equal(await contains('#result-count','1作品'),true);
  assert.equal(await contains('#detail','根拠の再確認が必要'),true);
+ await click('#unit-introduction summary');assert.equal(await contains('#unit-introduction','撮影保留：確認事項の解消'),true);await layout(320);
  await evalJS('(()=>{const e=document.getElementById("search");e.value="";e.dispatchEvent(new Event("input",{bubbles:true}));})()');
  await evalJS('Array.from(document.querySelectorAll("#priority-filters button")).find(b=>b.textContent==="内容修正を優先").click()');
  assert.equal(await contains('#result-count','1作品'),true);

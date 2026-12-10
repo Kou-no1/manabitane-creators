@@ -51,3 +51,23 @@ test('stage introduction is attached to optional record without altering unit ca
  const r=await prepareWorkbench(f.catalog,enc(f.evidence),enc(f.observation),webcrypto.subtle,enc(stage));
  assert.equal(r.summary.stageCaptureBlocked,1);assert.equal(r.summary.documentedMappings,2);assert.equal(r.stage.rows[0].introduction.captureAuthorized,false);assert.ok(r.stage.rows[0].handoff.includes('撮影'));
 });
+
+test('unit editorial layout preserves source-review holds and no authorization',async()=>{
+ const r=await build();
+ assert.equal(r.works[0].introduction.media.captureBlocked,true);
+ const b=r.works[1].introduction;
+ assert.equal(b.sourceStatus,'reinspection-required');
+ assert.equal(b.media.captureBlocked,true);
+ assert.equal(b.captureAuthorized,false);
+ assert.equal(b.publicationApproved,false);
+ assert.equal(b.launchEnabled,false);
+ assert.equal(b.metadataDraft.indexable,false);
+ assert.equal(b.media.actualFiles,0);
+ assert.equal(b.media.assetsReady,false);
+ assert.equal(b.units[0].unitTitle,'乗法');
+ const f=fixture();f.observation.repositories[1].files[0].blobSha='c'.repeat(40);
+ const matching=(await build(f)).works.find(w=>w.appId==='demo-b').introduction;
+ assert.equal(matching.media.captureBlocked,false);
+ assert.equal(matching.captureAuthorized,false);
+ assert.equal(matching.publicationApproved,false);
+});

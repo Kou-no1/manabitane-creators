@@ -30,6 +30,38 @@ function renderSummary(){
  }
  for(const [key,rows] of [['pending',result.unreviewed],['purpose',result.purposeFirst]]){const root=$(key);root.replaceChildren(...(rows.length?rows.map(w=>el('p',w.title+' ｜ '+w.appId)):[el('p','該当なし','muted')]));}
 }
+// Editorial layout preview only: no links, remote assets, storage or launch buttons.
+function introductionPreview(draft,kind){
+ const panel=el('section',undefined,'intro-preview');
+ panel.append(el('p','LOCAL PREVIEW ｜ 未公開の紹介ページ構成案','intro-kicker'));
+ const hero=el('div',undefined,'intro-hero');
+ hero.append(el('p',kind==='stage'?'発達段階・活用場面の候補':'学年・単元別の資料照合候補','intro-kicker'),el('h3',draft.metadataDraft.title),el('p',draft.metadataDraft.description));
+ panel.append(hero,el('p',draft.media.captureBlocked?'撮影保留：確認事項の解消が必要':'撮影は別途確認・許可が必要','notice'));
+ const listCard=(label,items)=>{
+  const card=el('section',undefined,'intro-card');card.append(el('h4',label));
+  const list=el('ul');for(const item of items)list.append(el('li',item));card.append(list);return card;
+ };
+ const content=el('div',undefined,'intro-grid');
+ if(kind==='stage'){
+  content.append(listCard('学ぶ力の候補',draft.learningGoals),listCard('使い方の候補',draft.learningUse),listCard('確認した機能（資料上）',draft.observed),listCard('残る確認事項',draft.remaining));
+ }else{
+  for(const u of draft.units){
+   const card=el('section',undefined,'intro-card');
+   card.append(el('h4',u.grade+' '+u.curriculumSubject+' ｜ '+u.unitTitle),el('p',u.useKindLabel,'muted'),listCard('確認した機能（資料上）',u.observed),listCard('使い方の候補',u.learningUse));
+   content.append(card);
+  }
+  content.append(listCard('残る確認事項',draft.remaining));
+ }
+ panel.append(content,el('h4','素材の準備計画（実画像・動画なし）'));
+ const slots=el('div',undefined,'intro-grid');
+ for(const slot of draft.media.slots){
+  const card=el('section',undefined,'intro-card');
+  card.append(el('div',slot.kind==='actual-video'?'動画素材の予定枠':slot.kind==='editorial-graphic'?'紹介画像の予定枠':'実画面の予定枠','intro-placeholder'),el('h4',slot.label),el('p',slot.requirement));
+  slots.append(card);
+ }
+ panel.append(slots,el('p','正式な学年・単元対応、実機、権利、撮影、掲載は未確認・未承認。素材枠は見本であり実教材の画面ではありません。','muted'));
+ return panel;
+}
 function renderStage(){
  const s=result.stage.summary,root=$('stage-works');
  $('stage-summary').textContent=s.documentedStageWorks+' / '+s.eligibleStageWorks+'作品の資料調査記録。正式単元対応 0件。';
@@ -43,8 +75,7 @@ function renderStage(){
   }
   const intro=el('details'),heading=el('summary','紹介原稿・素材準備を確認');intro.append(heading);
   const draft=w.introduction;
-  intro.append(el('p',draft.media.captureBlocked?'撮影保留：確認事項の解消が必要':'撮影は別途確認・許可が必要','notice'),el('strong','紹介タイトル案'),el('p',draft.metadataDraft.title),el('strong','紹介説明案'),el('p',draft.metadataDraft.description),el('strong',draft.followUp.title),el('p',draft.followUp.text),el('h3','素材の準備計画'));
-  const ul=el('ul');for(const slot of draft.media.slots)ul.append(el('li',slot.label+'：'+slot.requirement));intro.append(ul);
+  intro.append(introductionPreview(draft,'stage'),el('strong',draft.followUp.title),el('p',draft.followUp.text));
   const label=el('label','個別引き継ぎ原稿（未送信）'),text=el('textarea');text.id='stage-handoff-'+w.appId;label.htmlFor=text.id;text.readOnly=true;text.value=w.handoff;
   const status=el('p','','muted');status.setAttribute('role','status');
   intro.append(label,text,button('原稿をコピー',async()=>{text.focus();text.select();try{await navigator.clipboard.writeText(text.value);if(intro.contains(status))status.textContent='未送信の原稿をコピーしました。';}catch{if(intro.contains(status))status.textContent='原稿を選択しました。端末のコピー操作を使ってください。';}}),status);
@@ -75,6 +106,7 @@ function renderDetail(w){
   const files=el('ul');for(const f of u.refs){const item=el('li',FILE_LABELS[f.status]+' '),code=el('code',f.repository+'/'+f.path+' @ '+f.expectedBlob);item.append(code);files.append(item);}section.append(files);root.append(section);
  }
  root.append(el('h3','未確認の学年・教科'),el('p',w.unreviewedPairs.length?w.unreviewedPairs.map(p=>p.grade+' '+p.subject).join('、'):'今回の明示学年・教科の組に候補あり（全単元を確認した意味ではない）。'));
+ const preview=el('details');preview.id='unit-introduction';preview.append(el('summary','紹介ページの構成を確認（未公開）'),introductionPreview(w.introduction,'unit'));root.append(preview);
  const label=el('label','個別の引き継ぎ原稿（未送信）');label.htmlFor='handoff';const text=el('textarea');text.id='handoff';text.readOnly=true;text.value=w.handoff;
  const status=el('p','','muted');status.id='copy-status';status.setAttribute('role','status');
  const copy=button('原稿をコピー',async()=>{text.focus();text.select();try{await navigator.clipboard.writeText(text.value);if(root.contains(status))status.textContent='未送信の原稿をコピーしました。';}catch{if(root.contains(status))status.textContent='原稿を選択しました。端末のコピー操作を使ってください。';}},{id:'copy-handoff'});
