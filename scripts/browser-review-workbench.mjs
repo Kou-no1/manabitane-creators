@@ -104,6 +104,9 @@ try{
  assert.equal(await contains('#stage-works','架空 発達段階'),true);
  assert.equal(await contains('#stage-works','撮影未承認'),true);
  assert.equal(await contains('#pending','架空 発達段階'),false);
+ await click('#stage-works details summary');
+ assert.equal(await contains('#stage-works','撮影保留：確認事項の解消'),true);
+ assert.ok((await evalJS('document.getElementById("stage-handoff-demo-stage").value')).includes('未送信'));
  await layout(320);await layout(1024);
  await evalJS('(()=>{const e=document.getElementById("search");e.value="ＤＥＭＯ－Ｂ";e.dispatchEvent(new Event("input",{bubbles:true}));})()');
  assert.equal(await contains('#result-count','1作品'),true);

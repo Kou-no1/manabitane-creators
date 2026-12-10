@@ -42,3 +42,12 @@ test('optional stage evidence separates researched work from unresolved formal u
  assert.ok(r.pending.some(x=>x.appId==='demo-stage'));assert.ok(!r.unreviewed.some(x=>x.appId==='demo-stage'));assert.equal(r.stage.rows[0].captureAuthorized,false);
  stage.catalogBlob='f'.repeat(40);await assert.rejects(()=>prepareWorkbench(f.catalog,enc(f.evidence),enc(f.observation),webcrypto.subtle,enc(stage)),/catalog changed/);
 });
+
+
+test('stage introduction is attached to optional record without altering unit candidates',async()=>{
+ const f=fixture(),c=JSON.parse(new TextDecoder().decode(f.catalog));c.items.push({...item('demo-stage','架空 準備','国語',2),grades:[],gradeScope:'unspecified'});
+ f.catalog=enc(c);const blob=blobOf(f.catalog);f.evidence.catalogBlob=blob;f.observation.catalogBlob=blob;
+ const stage={schema:1,mode:'local-stage-review',catalogBlob:blob,rows:[{appId:'demo-stage',subject:'国語',stages:['lower'],kind:'foundation',sources:[{repository:'example/stage',path:'main.js',blobSha:'b'.repeat(40),kind:'implementation'}],observed:['架空'],learningGoals:['比較'],learningUse:['親子'],remaining:['実機'],reviewFlags:['data-handling-review']}]};
+ const r=await prepareWorkbench(f.catalog,enc(f.evidence),enc(f.observation),webcrypto.subtle,enc(stage));
+ assert.equal(r.summary.stageCaptureBlocked,1);assert.equal(r.summary.documentedMappings,2);assert.equal(r.stage.rows[0].introduction.captureAuthorized,false);assert.ok(r.stage.rows[0].handoff.includes('撮影'));
+});

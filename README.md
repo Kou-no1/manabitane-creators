@@ -99,3 +99,6 @@ Node 20以降で `node scripts/build-static-preview.mjs` を実行し、`dist/st
 
 ## v0.1.28
 学年未指定・全学年教材の発達段階別記録を単元対応と分離し、ローカルワークベンチの任意4番目の入力に追加。 [仕様](docs/LOCAL_STAGE_REVIEW.md)
+
+## v0.1.29
+発達段階別教材の紹介原稿・素材撮影計画・個別引継ぎ原稿をローカル生成。実素材・正式配当・公開は未承認。[仕様](docs/STAGE_INTRODUCTIONS.md)

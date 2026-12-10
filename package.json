@@ -1,6 +1,6 @@
 {
   "name": "manabitane-creators",
-  "version": "0.1.28",
+  "version": "0.1.29",
   "private": true,
   "type": "module",
   "engines": {
@@ -24,6 +24,7 @@
     "audit:source-review": "node scripts/audit-source-review.mjs",
     "review:local": "node scripts/review-local.mjs",
     "qa:review": "node scripts/browser-review-workbench.mjs",
-    "audit:stage": "node scripts/audit-stage.mjs"
+    "audit:stage": "node scripts/audit-stage.mjs",
+    "prepare:stage-introductions": "node scripts/prepare-stage-introductions.mjs"
   }
 }

@@ -25,7 +25,7 @@ $('load').addEventListener('click',async()=>{
 });
 function renderSummary(){
  const s=result.summary;$('observation').textContent='HEAD観測日 '+result.observedOn+' ｜ 選択した観測記録のみ。現在のGitHubへ自動接続していません。';
- for(const [label,value] of [['単元候補のある作品',s.documentedWorks+' / '+s.unitReviewTotal],['発達段階別の候補',s.documentedStageWorks+' / '+s.eligibleStageWorks],['調査記録あり（重複なし）',s.documentedAnyWorks],['単元候補',s.documentedMappings],['根拠ファイル',s.sourceFiles],['一致した作品',s.matchingWorks],['再確認が必要',s.reinspectionWorks],['観測不足',s.incompleteWorks],['修正優先',s.correctionFirst],['撮影保留',s.captureBlocked],['調査記録なし',s.unreviewedWorks],['掲載承認',0]]){
+ for(const [label,value] of [['単元候補のある作品',s.documentedWorks+' / '+s.unitReviewTotal],['発達段階別の候補',s.documentedStageWorks+' / '+s.eligibleStageWorks],['調査記録あり（重複なし）',s.documentedAnyWorks],['発達段階別の撮影保留',s.stageCaptureBlocked],['単元候補',s.documentedMappings],['根拠ファイル',s.sourceFiles],['一致した作品',s.matchingWorks],['再確認が必要',s.reinspectionWorks],['観測不足',s.incompleteWorks],['修正優先',s.correctionFirst],['撮影保留',s.captureBlocked],['調査記録なし',s.unreviewedWorks],['掲載承認',0]]){
   const n=el('div',undefined,'summary-item');n.append(el('span',label),el('strong',String(value)));$('summary').append(n);
  }
  for(const [key,rows] of [['pending',result.unreviewed],['purpose',result.purposeFirst]]){const root=$(key);root.replaceChildren(...(rows.length?rows.map(w=>el('p',w.title+' ｜ '+w.appId)):[el('p','該当なし','muted')]));}
@@ -41,7 +41,14 @@ function renderStage(){
   for(const [label,items] of [['確認内容',w.observed],['学ぶ力の候補',w.learningGoals],['活用場面',w.learningUse],['残る確認',w.remaining],['根拠ソース',w.sources.map(x=>x.repository+'/'+x.path+' @ '+x.blobSha+'（'+x.kind+'）')]]){
    card.append(el('strong',label));const ul=el('ul');for(const x of items)ul.append(el('li',x));card.append(ul);
   }
-  root.append(card);
+  const intro=el('details'),heading=el('summary','紹介原稿・素材準備を確認');intro.append(heading);
+  const draft=w.introduction;
+  intro.append(el('p',draft.media.captureBlocked?'撮影保留：確認事項の解消が必要':'撮影は別途確認・許可が必要','notice'),el('strong','紹介タイトル案'),el('p',draft.metadataDraft.title),el('strong','紹介説明案'),el('p',draft.metadataDraft.description),el('strong',draft.followUp.title),el('p',draft.followUp.text),el('h3','素材の準備計画'));
+  const ul=el('ul');for(const slot of draft.media.slots)ul.append(el('li',slot.label+'：'+slot.requirement));intro.append(ul);
+  const label=el('label','個別引き継ぎ原稿（未送信）'),text=el('textarea');text.id='stage-handoff-'+w.appId;label.htmlFor=text.id;text.readOnly=true;text.value=w.handoff;
+  const status=el('p','','muted');status.setAttribute('role','status');
+  intro.append(label,text,button('原稿をコピー',async()=>{text.focus();text.select();try{await navigator.clipboard.writeText(text.value);if(intro.contains(status))status.textContent='未送信の原稿をコピーしました。';}catch{if(intro.contains(status))status.textContent='原稿を選択しました。端末のコピー操作を使ってください。';}}),status);
+  card.append(intro);root.append(card);
  }
 }
 function renderFilters(){

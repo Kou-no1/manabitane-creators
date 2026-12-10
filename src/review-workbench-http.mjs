@@ -5,7 +5,7 @@ const assets=new Map([
  ['/',['../review-workbench/index.html','text/html; charset=utf-8']],
  ['/workbench.css',['../review-workbench/workbench.css','text/css; charset=utf-8']],
  ['/workbench.js',['../review-workbench/workbench.js','application/javascript; charset=utf-8']],
- ...['legacy-adapter','curriculum-audit','curriculum-crosswalk','local-introduction-drafts','local-review-handoff','local-source-review','local-stage-review','workbench-model'].map(x=>['/src/'+x+'.mjs',['../src/'+x+'.mjs','application/javascript; charset=utf-8']])
+ ...['legacy-adapter','curriculum-audit','curriculum-crosswalk','local-introduction-drafts','local-review-handoff','local-source-review','local-stage-review','stage-introduction-drafts','workbench-model'].map(x=>['/src/'+x+'.mjs',['../src/'+x+'.mjs','application/javascript; charset=utf-8']])
 ]);
 const headers={'Cache-Control':'no-store, max-age=0','Pragma':'no-cache','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow, noarchive','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'","Permissions-Policy":"camera=(), microphone=(), geolocation=()"};
 export function createReviewWorkbench(){
