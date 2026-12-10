@@ -9,3 +9,6 @@
 入力形式は schema:1, mode:local-curriculum-review, catalogBlob:40文字SHA, rows: 配列。各行は appId, grade, subject, unitId, unitTitle, reference(edition/url/pdfPage/printedPage/section), sources(repository/path/blobSha/kind), observed, learningUse, remaining, urlConflict。架空例は tests/curriculum-crosswalk.test.mjs。公開データ・既存アプリ・保存領域は変更しない。実データ、連絡先、秘密、審査証跡はgit管理外へ。
 
 Phase 1.21: [作品別紹介準備](LOCAL_INTRODUCTIONS.md) に接続。実作品記録はローカルのみ。学年別の部分対応候補と全単元の検証を区別。
+
+
+Phase 1.22: 国語・体育の公式解説URLを追加。任意の useKind は learning-content-candidate（既存記録の既定値）、teacher-prepared-practice、practice-reflection-support のいずれか。いずれも資料照合候補であって習得・技能評価・正式配当を保証しない。資料の記載箇所・適用学年・実機・ソース版の妥当性は人の確認を要する。既存 schema 1 は互換維持。

@@ -23,3 +23,10 @@ test('empty evidence creates no draft',()=>{const r=prepare(evidence([]));assert
 test('invalid catalog fingerprint cannot create draft',()=>assert.throws(()=>prepare(evidence(),catalog,'c'.repeat(40)),/catalog changed/));
 test('extra input fields or held row cannot create draft',()=>{assert.throws(()=>prepare(evidence([{...row,publicationApproved:true}])));assert.throws(()=>prepare(evidence([{...row,appId:'demo-held'}])));});
 test('not a public SEO manifest or full coverage claim',()=>{const r=prepare();assert.equal(r.mode,'local-introduction-drafts');assert.equal(r.summary.allUnitCoverageVerified,0);assert.equal(r.summary.publicationApproved,0);assert.equal(r.works[0].status,'documented-candidate');});
+
+test('introduction names instructional support instead of achievement',()=>{
+ const w=prepare(evidence([{...row,useKind:'teacher-prepared-practice'}])).works[0];assert.equal(w.units[0].useKind,'teacher-prepared-practice');assert.ok(w.metadataDraft.description.includes('教材作成・練習支援'));assert.ok(w.media.slots[1].requirement.includes('印刷プレビュー'));
+});
+test('reflection support capture must not claim motor-skill assessment',()=>{
+ const w=prepare(evidence([{...row,useKind:'practice-reflection-support'}])).works[0];assert.ok(w.metadataDraft.description.includes('記録・振り返り支援'));assert.ok(w.media.slots[1].requirement.includes('保証しない'));assert.equal(w.officiallyAligned,false);
+});

@@ -22,3 +22,17 @@ test('extra fields rejected',()=>{assert.throws(()=>build(evidence([{...row,cont
 test('URL conflict remains visible',()=>{const r=build(evidence([{...row,urlConflict:true}]));assert.equal(r.summary.urlConflicts,1);assert.equal(r.rows[0].launchEnabled,false);});
 test('no launch URL in output',()=>assert.ok(!JSON.stringify(build()).includes('https://manabitane.jp/demo-a/')));
 test('empty evidence retains queue',()=>{const r=build(evidence([]));assert.equal(r.summary.remainingWithoutEvidence,2);assert.equal(r.summary.unitReviewTotal,2);});
+
+test('existing evidence without useKind stays compatible',()=>{const r=build();assert.equal(r.rows[0].useKind,'learning-content-candidate');assert.equal(r.summary.useKindCounts['learning-content-candidate'],1);});
+test('Japanese teacher preparation is distinguished from direct learning',()=>{
+ const c={schemaVersion:1,items:[item('demo-a',['国語','授業支援'],[2])]};
+ const x={...row,subject:'国語',unitId:'kanji',useKind:'teacher-prepared-practice',reference:{...row.reference,url:'https://www.mext.go.jp/component/a_menu/education/micro_detail/__icsFiles/afieldfile/2019/03/18/1387017_002.pdf'}};
+ const r=build(evidence([x]),c);assert.equal(r.rows[0].useKind,'teacher-prepared-practice');assert.equal(r.summary.useKindCounts['teacher-prepared-practice'],1);assert.equal(r.rows[0].officiallyAligned,false);
+});
+test('PE recording is a support candidate only',()=>{
+ const c={schemaVersion:1,items:[item('demo-a',['体育'],[2])]};
+ const x={...row,subject:'体育',unitId:'rope-reflection',useKind:'practice-reflection-support',reference:{...row.reference,url:'https://www.mext.go.jp/content/20240918-mxt_kyoiku01-100002607.pdf'}};
+ const r=build(evidence([x]),c);assert.equal(r.rows[0].useKind,'practice-reflection-support');assert.equal(r.rows[0].publicationApproved,false);
+});
+test('unknown useKind rejected',()=>assert.throws(()=>build(evidence([{...row,useKind:'fully-certified'}]))));
+test('subject-specific official URL still enforced',()=>assert.throws(()=>build(evidence([{...row,reference:{...row.reference,url:'https://www.mext.go.jp/content/20240918-mxt_kyoiku01-100002607.pdf'}}]))));
