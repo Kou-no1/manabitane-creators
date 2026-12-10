@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {GATES,makePendingFixture,initReviewBook,reviewMove,reviewCheck} from '../src/demo-review.mjs';
 import {creatorPortfolio} from '../src/creator-portfolio.mjs';
 import {demoProjection} from '../src/demo-review.mjs';
+import {auditSeoPreview} from '../src/seo-preview-audit.mjs';
 import {buildStaticPreview} from '../src/static-preview.mjs';
 const catalog=JSON.parse(readFileSync(new URL('../demo/index.html',import.meta.url),'utf8').match(/<script[^>]*type="application\/json"[^>]*>([\s\S]*?)<\/script>/)[1]);
 const appPath=a=>'apps/'+a.slug+'/index.html';
@@ -65,4 +66,36 @@ test('static author and discovery pages contain portfolio and reflect suspension
  assert.doesNotMatch(stopped.files.get(path),/観察の順序を考える/);
  const noTeacher=buildStaticPreview(catalog,{...book,'demo-timer':reviewMove(book['demo-timer'],'suspend')});
  assert.doesNotMatch(noTeacher.files.get('index.html'),/ひかり先生/);
+});
+
+test('static SEO audit passes all fictional scenarios and includes a reachable intent for every page',()=>{
+ for(const b of [base,candidate,published,stopped]){
+  const a=auditSeoPreview(b.files);assert.equal(a.passed,true,JSON.stringify(a.issues));assert.equal(a.summary.pages,b.pages.length);assert.equal(a.summary.reachablePages,a.summary.pages);assert.equal(a.summary.intentPages,a.summary.pages);
+  assert.equal(a.indexingEnabled,false);assert.equal(a.rankingMeasured,false);assert.equal(a.publicationApproved,false);
+ }
+ const plan=JSON.parse(base.files.get('search-intents.json'));
+ assert.equal(plan.searchDemandVerified,false);assert.equal(plan.items.find(x=>x.path==='units/e5/science/dissolve/index.html').queries[0],'小学5年 理科 物の溶け方 教材');
+ assert.ok(!plan.items.some(x=>x.kind==='unit'&&x.path.includes('timer')));
+ assert.doesNotMatch(stopped.files.get('search-intents.json'),/demo-review-lab|水の観察カード/);
+ assert.match(published.files.get('search-intents.json'),/demo-review-lab/);
+});
+test('SEO audit detects metadata, broken links and indexing mistakes',()=>{
+ const broken=new Map(base.files),path='apps/demo-times/index.html';
+ const h=broken.get(path);
+ broken.set(path,h.replace('noindex,nofollow,noarchive','index,follow').replace('href="../../index.html"','href="../../missing/index.html"').replace('<title>','<title>改変'));
+ const a=auditSeoPreview(broken);assert.equal(a.passed,false);
+ for(const code of ['page-index-safety','unresolved-link','title-mismatch'])assert.ok(a.issues.some(x=>x.code===code),code);
+});
+test('SEO audit catches duplicate descriptions and absent intent plans',()=>{
+ const broken=new Map(base.files),one='authors/demo-science/index.html',two='authors/demo-math/index.html';
+ const d=broken.get(one).match(/<meta name="description" content="([^"]+)">/)[1];
+ broken.set(two,broken.get(two).replace(/(<meta name="description" content=")[^"]+(">)/,(_,l,r)=>l+d+r));
+ broken.delete('search-intents.json');const a=auditSeoPreview(broken);
+ assert.ok(a.issues.some(x=>x.code==='duplicate-description'));assert.ok(a.issues.some(x=>x.code==='intent-safety'));assert.ok(a.issues.some(x=>x.code==='intent-missing'));
+});
+test('SEO audit detects an unreachable generated page and a competing intent',()=>{
+ const broken=new Map(base.files),p='authors/demo-math/index.html';
+ for(const [key,html] of broken)if(key.endsWith('.html')&&key!==p)broken.set(key,html.replace(/<a\b[^>]*href="(?:\.\.\/)*authors\/demo-math\/index\.html"[^>]*>[\s\S]*?<\/a>/g,'<span>架空の作者</span>'));
+ const plan=JSON.parse(broken.get('search-intents.json'));plan.items[1].queries=[plan.items[0].queries[0]];broken.set('search-intents.json',JSON.stringify(plan));
+ const a=auditSeoPreview(broken);assert.ok(a.issues.some(x=>x.code==='unreachable-from-home'&&x.path===p));assert.ok(a.issues.some(x=>x.code==='intent-overlap'));
 });

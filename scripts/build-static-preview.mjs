@@ -3,6 +3,7 @@ import {fileURLToPath} from 'node:url';
 import {GATES,makePendingFixture,initReviewBook,reviewMove,reviewCheck} from '../src/demo-review.mjs';
 import {buildStaticPreview} from '../src/static-preview.mjs';
 import {replacePreview} from '../src/preview-writer.mjs';
+import {auditSeoPreview} from '../src/seo-preview-audit.mjs';
 const args=process.argv.slice(2);
 const scenario=args[0]??'--scenario=initial';
 if(args.length>1||!['--scenario=initial','--scenario=approved','--scenario=stopped'].includes(scenario)){
@@ -20,5 +21,7 @@ if(scenario!=='--scenario=initial'){
  book[pending.appId]=r;
 }
 const output=buildStaticPreview(catalog,book);
+const audit=auditSeoPreview(output.files);
+if(!audit.passed)throw Error('local SEO preview audit failed: '+JSON.stringify(audit.issues));
 const result=replacePreview(fileURLToPath(new URL('../',import.meta.url)),output.files);
-console.log(JSON.stringify({demo:true,scenario:scenario.slice(11),visible:output.visibleCount,pages:output.counts,fileCount:result.count,output:'dist/static-preview/'},null,2));
+console.log(JSON.stringify({demo:true,scenario:scenario.slice(11),visible:output.visibleCount,pages:output.counts,seoAudit:audit.summary,fileCount:result.count,output:'dist/static-preview/'},null,2));
