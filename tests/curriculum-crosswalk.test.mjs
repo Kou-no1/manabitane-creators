@@ -36,3 +36,27 @@ test('PE recording is a support candidate only',()=>{
 });
 test('unknown useKind rejected',()=>assert.throws(()=>build(evidence([{...row,useKind:'fully-certified'}]))));
 test('subject-specific official URL still enforced',()=>assert.throws(()=>build(evidence([{...row,reference:{...row.reference,url:'https://www.mext.go.jp/content/20240918-mxt_kyoiku01-100002607.pdf'}}]))));
+
+const foreignURL='https://www.mext.go.jp/component/a_menu/education/micro_detail/__icsFiles/afieldfile/2019/03/18/1387017_011.pdf';
+const musicURL='https://www.mext.go.jp/component/a_menu/education/micro_detail/__icsFiles/afieldfile/2019/03/18/1387017_007.pdf';
+test('foreign language subject key preserved and curriculum stage distinguished',()=>{
+ const c={schemaVersion:1,items:[item('demo-a',['外国語'],[3,4,5,6])]};
+ const xs=[3,4,5,6].map(n=>({...row,grade:'e'+n,subject:'外国語',unitId:'listen',useKind:'guided-practice-support',reference:{...row.reference,url:foreignURL}}));
+ const r=build(evidence(xs),c);
+ assert.deepEqual(r.rows.map(x=>x.curriculumSubject),['外国語活動','外国語活動','外国語科','外国語科']);
+ assert.ok(r.rows.every(x=>x.subject==='外国語'&&x.officiallyAligned===false));
+ assert.equal(r.summary.useKindCounts['guided-practice-support'],4);
+});
+test('first or second grade foreign-language classification is not auto-assigned',()=>{
+ const c={schemaVersion:1,items:[item('demo-a',['外国語'],[2])]};
+ assert.throws(()=>build(evidence([{...row,subject:'外国語',reference:{...row.reference,url:foreignURL}}]),c));
+});
+test('music guided practice uses music source, not foreign-language source',()=>{
+ const c={schemaVersion:1,items:[item('demo-a',['音楽'],[3])]};
+ const x={...row,grade:'e3',subject:'音楽',unitId:'recorder',useKind:'guided-practice-support',reference:{...row.reference,url:musicURL}};
+ const r=build(evidence([x]),c);
+ assert.equal(r.rows[0].curriculumSubject,'音楽');
+ assert.equal(r.rows[0].useKind,'guided-practice-support');
+ assert.equal(r.rows[0].launchEnabled,false);
+ assert.throws(()=>build(evidence([{...x,reference:{...x.reference,url:foreignURL}}]),c));
+});

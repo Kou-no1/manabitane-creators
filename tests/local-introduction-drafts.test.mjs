@@ -30,3 +30,21 @@ test('introduction names instructional support instead of achievement',()=>{
 test('reflection support capture must not claim motor-skill assessment',()=>{
  const w=prepare(evidence([{...row,useKind:'practice-reflection-support'}])).works[0];assert.ok(w.metadataDraft.description.includes('記録・振り返り支援'));assert.ok(w.media.slots[1].requirement.includes('保証しない'));assert.equal(w.officiallyAligned,false);
 });
+
+test('official curriculum label appears in the foreign-language draft without changing catalog pairs',()=>{
+ const c={schemaVersion:1,items:[item('demo-a',['外国語'],[3,4,5,6])]};
+ const url='https://www.mext.go.jp/component/a_menu/education/micro_detail/__icsFiles/afieldfile/2019/03/18/1387017_011.pdf';
+ const x={...row,grade:'e3',subject:'外国語',unitId:'listening',useKind:'guided-practice-support',reference:{...row.reference,url}};
+ const w=prepare(evidence([x]),c).works[0];
+ assert.equal(w.units[0].curriculumSubject,'外国語活動');
+ assert.deepEqual(w.documentedPairs,[{subject:'外国語',grade:'e3'}]);
+ assert.ok(w.metadataDraft.description.includes('外国語活動'));
+ assert.ok(w.media.slots[1].requirement.includes('自動評価'));
+ assert.equal(w.runtimeVerified,false);
+});
+test('guided instrumental practice describes support, not certified skill',()=>{
+ const w=prepare(evidence([{...row,useKind:'guided-practice-support'}])).works[0];
+ assert.ok(w.metadataDraft.description.includes('練習支援'));
+ assert.ok(w.media.slots[1].requirement.includes('実際の演奏'));
+ assert.equal(w.publicationApproved,false);
+});

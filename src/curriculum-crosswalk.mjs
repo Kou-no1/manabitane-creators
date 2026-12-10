@@ -6,9 +6,16 @@ const DOCS={
  '社会':'https://www.mext.go.jp/content/20230308-mxt_kyoiku02-100002607_003.pdf',
  '理科':'https://www.mext.go.jp/content/20211020-mxt_kyoiku02-100002607_05.pdf',
  '国語':'https://www.mext.go.jp/component/a_menu/education/micro_detail/__icsFiles/afieldfile/2019/03/18/1387017_002.pdf',
- '体育':'https://www.mext.go.jp/content/20240918-mxt_kyoiku01-100002607.pdf'
+ '体育':'https://www.mext.go.jp/content/20240918-mxt_kyoiku01-100002607.pdf',
+ '音楽':'https://www.mext.go.jp/component/a_menu/education/micro_detail/__icsFiles/afieldfile/2019/03/18/1387017_007.pdf',
+ '外国語':'https://www.mext.go.jp/component/a_menu/education/micro_detail/__icsFiles/afieldfile/2019/03/18/1387017_011.pdf'
 };
-const USE_KINDS=['learning-content-candidate','teacher-prepared-practice','practice-reflection-support'];
+const USE_KINDS=['learning-content-candidate','teacher-prepared-practice','practice-reflection-support','guided-practice-support'];
+// Keep the catalog's existing subject key; the curriculum label is a distinct derived field.
+function curriculumSubject(subject,grade){
+ if(subject==='外国語')return ['e3','e4'].includes(grade)?'外国語活動':['e5','e6'].includes(grade)?'外国語科':null;
+ return subject;
+}
 const kindOf=x=>Object.hasOwn(x,'useKind')?x.useKind:'learning-content-candidate';
 const hex=x=>typeof x==='string'&&/^[0-9a-f]{40}$/.test(x);
 const id=x=>typeof x==='string'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(x);
@@ -20,7 +27,7 @@ function sourceOK(s){return exact(s,['repository','path','blobSha','kind'])&&typ
 function validRow(x){
  const keys=['appId','grade','subject','unitId','unitTitle','reference','sources','observed','learningUse','remaining','urlConflict'];
  return (exact(x,keys)||exact(x,[...keys,'useKind']))&&USE_KINDS.includes(kindOf(x))
- &&id(x.appId)&&typeof x.grade==='string'&&/^e[1-6]$/.test(x.grade)&&Object.hasOwn(DOCS,x.subject)&&id(x.unitId)&&str(x.unitTitle,120)
+ &&id(x.appId)&&typeof x.grade==='string'&&/^e[1-6]$/.test(x.grade)&&Object.hasOwn(DOCS,x.subject)&&curriculumSubject(x.subject,x.grade)!==null&&id(x.unitId)&&str(x.unitTitle,120)
  &&exact(x.reference,['edition','url','pdfPage','printedPage','section'])&&x.reference.edition==='平成29年告示'&&x.reference.url===DOCS[x.subject]&&page(x.reference.pdfPage)&&page(x.reference.printedPage)&&str(x.reference.section,160)
  &&Array.isArray(x.sources)&&x.sources.length>=1&&x.sources.length<=8&&x.sources.every(sourceOK)&&notes(x.observed)&&notes(x.learningUse)&&notes(x.remaining)&&typeof x.urlConflict==='boolean';
 }
@@ -34,7 +41,7 @@ export function reviewCurriculumCrosswalk(input,evidence,catalogBlob){
   if(seen.has(key))throw Error('duplicate unit evidence');seen.add(key);
   const a=byId.get(x.appId);
   if(!a||a.unitReview!=='needs-content-and-curriculum-check'||!a.subjects.includes(x.subject)||!(a.gradeBySubject[x.subject]||[]).includes(x.grade))throw Error('evidence must match an explicit catalog grade and subject');
-  rows.push({...JSON.parse(JSON.stringify(x)),useKind:kindOf(x),title:a.title,status:'documented-candidate',officiallyAligned:false,publicationApproved:false,launchEnabled:false,runtimeVerified:false,sourceFreshness:'manual-recheck-required'});
+  rows.push({...JSON.parse(JSON.stringify(x)),useKind:kindOf(x),curriculumSubject:curriculumSubject(x.subject,x.grade),title:a.title,status:'documented-candidate',officiallyAligned:false,publicationApproved:false,launchEnabled:false,runtimeVerified:false,sourceFreshness:'manual-recheck-required'});
  }
  const matched=new Set(rows.map(r=>r.appId)),pending=audit.rows.filter(r=>r.unitReview==='needs-content-and-curriculum-check'&&!matched.has(r.appId)).map(r=>({appId:r.appId,title:r.title,status:'needs-evidence'})),purposeFirst=audit.rows.filter(r=>r.unitReview==='purpose-not-unit').map(r=>({appId:r.appId,title:r.title,status:'purpose-first'}));
  return {mode:'local-review-only',catalogBlob,summary:{legacyCount:input.items.length,eligible:audit.rows.length,held:audit.held.length,unitReviewTotal:matched.size+pending.length,documentedWorks:matched.size,documentedMappings:rows.length,useKindCounts:Object.fromEntries(USE_KINDS.map(k=>[k,rows.filter(r=>r.useKind===k).length])),sourceImplementationWorks:new Set(rows.filter(r=>r.sources.some(s=>s.kind==='implementation')).map(r=>r.appId)).size,urlConflicts:new Set(rows.filter(r=>r.urlConflict).map(r=>r.appId)).size,remainingWithoutEvidence:pending.length,purposeFirst:purposeFirst.length,officiallyAligned:0,publicationApproved:0,launchEnabled:0},rows,pending,purposeFirst};
