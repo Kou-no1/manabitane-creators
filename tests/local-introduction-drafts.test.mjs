@@ -48,3 +48,9 @@ test('guided instrumental practice describes support, not certified skill',()=>{
  assert.ok(w.media.slots[1].requirement.includes('実際の演奏'));
  assert.equal(w.publicationApproved,false);
 });
+
+test('one correction flag holds whole work capture plan, without deleting other units',()=>{
+ const w=prepare(evidence([row,{...row,unitId:'other',reviewFlags:['content-correction']}])).works[0];
+ assert.equal(w.reviewPriority,'correction-first');assert.equal(w.media.captureBlocked,true);assert.equal(w.units.length,2);assert.equal(w.units[0].reviewPriority,'standard-review');assert.ok(w.metadataDraft.description.includes('掲載は保留'));assert.equal(w.publicationApproved,false);
+});
+test('scope flag remains in introduction as focused review',()=>{const w=prepare(evidence([{...row,reviewFlags:['scope-unverified']}])).works[0];assert.equal(w.reviewPriority,'focused-review');assert.equal(w.media.captureBlocked,false);assert.ok(w.metadataDraft.description.includes('個別の確認事項'));assert.equal(w.media.assetsReady,false);});

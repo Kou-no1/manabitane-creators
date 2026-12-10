@@ -21,13 +21,14 @@ export function buildLocalIntroductionDrafts(input,evidence,blob){
   const pairs=Object.entries(c.gradeBySubject).flatMap(([subject,grades])=>grades.map(grade=>({subject,grade})));
   const documented=pairs.filter(p=>sorted.some(r=>r.grade===p.grade&&r.subject===p.subject));
   const notDocumented=pairs.filter(p=>!sorted.some(r=>r.grade===p.grade&&r.subject===p.subject));
+  const flags=unique(sorted.flatMap(r=>r.reviewFlags)),priority=flags.includes('content-correction')?'correction-first':flags.length?'focused-review':'standard-review';
   const remaining=unique(sorted.flatMap(r=>r.remaining)),subjects=unique(sorted.map(r=>r.subject)),grades=unique(sorted.map(r=>gradeLabel(r.grade)));
   const title=c.title+'｜'+grades.join('・')+' '+subjects.join('・')+'の学習';
   const kindLabels={'learning-content-candidate':'学習内容の候補','teacher-prepared-practice':'先生・保護者による教材作成・練習支援','practice-reflection-support':'実活動の記録・振り返り支援','guided-practice-support':'指導・対面活動と組み合わせる練習支援'};
-  const description='資料照合候補：'+c.title+'。'+sorted.map(r=>gradeLabel(r.grade)+' '+r.curriculumSubject+' '+r.unitTitle+'（'+kindLabels[r.useKind]+'）').join('／')+'の活用案。実機・正式単元対応・公開条件は未確認。';
-  works.push({appId:id,title:c.title,status:'documented-candidate',metadataDraft:{title,description,indexable:false,canonical:null},mappingCount:sorted.length,documentedPairs:documented,unreviewedPairs:notDocumented,
-   units:sorted.map(r=>({grade:r.grade,subject:r.subject,unitId:r.unitId,unitTitle:r.unitTitle,curriculumSubject:r.curriculumSubject,useKind:r.useKind,useKindLabel:kindLabels[r.useKind],reference:r.reference,sources:r.sources,observed:r.observed,learningUse:r.learningUse,remaining:r.remaining})),
-   urlConflict:sorted.some(r=>r.urlConflict),remaining,media:mediaPlan(sorted,remaining),
+  const description='資料照合候補：'+c.title+'。'+sorted.map(r=>gradeLabel(r.grade)+' '+r.curriculumSubject+' '+r.unitTitle+'（'+kindLabels[r.useKind]+'）').join('／')+'の活用案。実機・正式単元対応・公開条件は未確認。'+(priority==='correction-first'?'内容修正を優先するため紹介掲載は保留。':priority==='focused-review'?'個別の確認事項が残っています。':'');
+  works.push({appId:id,title:c.title,status:'documented-candidate',reviewFlags:flags,reviewPriority:priority,metadataDraft:{title,description,indexable:false,canonical:null},mappingCount:sorted.length,documentedPairs:documented,unreviewedPairs:notDocumented,
+   units:sorted.map(r=>({grade:r.grade,subject:r.subject,unitId:r.unitId,unitTitle:r.unitTitle,curriculumSubject:r.curriculumSubject,useKind:r.useKind,useKindLabel:kindLabels[r.useKind],reviewFlags:r.reviewFlags,reviewPriority:r.reviewPriority,reference:r.reference,sources:r.sources,observed:r.observed,learningUse:r.learningUse,remaining:r.remaining})),
+   urlConflict:sorted.some(r=>r.urlConflict),remaining,media:{...mediaPlan(sorted,remaining),captureBlocked:priority==='correction-first',next:priority==='correction-first'?'内容修正・再確認を先に行う。誤った内容を紹介素材にしない。':mediaPlan(sorted,remaining).next},
    runtimeVerified:false,officiallyAligned:false,publicationApproved:false,launchEnabled:false});
  }
  return {mode:'local-introduction-drafts',catalogBlob:blob,summary:{...checked.summary,explicitPairsWithCandidate:works.reduce((n,w)=>n+w.documentedPairs.length,0),explicitPairsStillUnreviewed:works.reduce((n,w)=>n+w.unreviewedPairs.length,0),allUnitCoverageVerified:0,mediaReady:0},works,publicationReady:false};

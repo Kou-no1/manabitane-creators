@@ -60,3 +60,13 @@ test('music guided practice uses music source, not foreign-language source',()=>
  assert.equal(r.rows[0].launchEnabled,false);
  assert.throws(()=>build(evidence([{...x,reference:{...x.reference,url:foreignURL}}]),c));
 });
+
+test('older evidence remains standard review but unapproved',()=>{const r=build();assert.deepEqual(r.rows[0].reviewFlags,[]);assert.equal(r.rows[0].reviewPriority,'standard-review');assert.equal(r.summary.flaggedWorks,0);assert.equal(r.rows[0].publicationApproved,false);});
+test('review flags are allowlisted and cannot assert approval',()=>{for(const flags of [null,'content-correction',['approved'],['scope-unverified','scope-unverified']])assert.throws(()=>build(evidence([{...row,reviewFlags:flags}])));});
+test('content correction takes priority over other flags and counts by distinct work',()=>{
+ const r=build(evidence([{...row,reviewFlags:['content-correction','scope-unverified']},{...row,unitId:'another',reviewFlags:['content-correction']}]));
+ assert.equal(r.summary.correctionFirstWorks,1);assert.equal(r.summary.flaggedWorks,1);assert.equal(r.summary.flaggedMappings,2);
+ assert.equal(r.summary.reviewFlagCounts['content-correction'],2);assert.equal(r.rows[0].reviewPriority,'correction-first');assert.equal(r.rows[0].officiallyAligned,false);
+});
+test('focused flag does not claim content error',()=>{const r=build(evidence([{...row,reviewFlags:['scope-unverified']} ]));assert.equal(r.rows[0].reviewPriority,'focused-review');assert.equal(r.summary.correctionFirstWorks,0);});
+test('reviewFlags and useKind coexist without changing old grade keys',()=>{const r=build(evidence([{...row,useKind:'guided-practice-support',reviewFlags:['rights-review']} ]));assert.equal(r.rows[0].useKind,'guided-practice-support');assert.equal(r.rows[0].grade,'e2');assert.equal(r.rows[0].reviewPriority,'focused-review');});

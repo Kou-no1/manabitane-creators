@@ -15,3 +15,6 @@ Phase 1.22: 国語・体育の公式解説URLを追加。任意の useKind は l
 
 
 Phase 1.23: 音楽・外国語活動/外国語の公式解説URLを追加。外国語の既存教科キーは維持し、出力の curriculumSubject に小3・4=外国語活動、小5・6=外国語科を付加。小1・2を自動配当しない。useKind の guided-practice-support は指導や対面活動、実技と組み合わせた練習支援。演奏・発話の自動評価を意味しない。旧schema 1・記録は互換維持。
+
+
+Phase 1.24: 任意の reviewFlags（重複不可）を追加。content-correction（内容の修正・再確認を優先）、scope-unverified（学年・読みに関する範囲未確認）、label-mismatch（名称差分）、data-handling-review（保存・通信等）、asset-accuracy-review（画像・図・記号の正確性）、rights-review（利用許諾）。いずれも人が記録する確認事項であり、自動判定・公式認証ではない。従来記録では空配列。内容修正優先作品数とフラグの件数を分ける。空配列でも公開承認はしない。
