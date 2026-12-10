@@ -33,3 +33,6 @@ jobs:
 
       - name: Exercise server-backed fictional operator screens in Chromium
         run: npm run qa:pilot
+
+      - name: Exercise browser-only curriculum review workbench with fictional files
+        run: npm run qa:review

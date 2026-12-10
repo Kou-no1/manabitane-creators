@@ -22,6 +22,7 @@
     "prepare:introductions": "node scripts/prepare-introductions.mjs",
     "prepare:handoffs": "node scripts/prepare-handoffs.mjs",
     "audit:source-review": "node scripts/audit-source-review.mjs",
-    "review:local": "node scripts/review-local.mjs"
+    "review:local": "node scripts/review-local.mjs",
+    "qa:review": "node scripts/browser-review-workbench.mjs"
   }
 }
