@@ -25,7 +25,9 @@ const routeChecks=[
  ['#creator/demo-teacher?role=child',x=>x.includes('作品を表示できません')],
  ['#home?role=parent',x=>x.includes('教材をつくる先生から探す')&&!x.includes('ひかり先生')],
  ['#author-analytics?role=teacher',x=>x.includes('マーケティングダッシュボード')&&x.includes('固定の架空データ')&&x.includes('280')],
- ['#author-analytics?role=parent',x=>x.includes('作品を表示できません')]
+ ['#author-analytics?role=parent',x=>x.includes('作品を表示できません')],
+ ['#creator-prep?role=teacher',x=>x.includes('登録前のセルフチェック')&&x.includes('未申請・未承認')],
+ ['#creator-prep?role=child',x=>x.includes('作品を表示できません')]
 ];
 try{
  let count=0;

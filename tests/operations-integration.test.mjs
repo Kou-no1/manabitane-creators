@@ -24,6 +24,14 @@ assert.equal(Boolean((()=>api.route("#report?role=child").includes("作品を表
 assert.equal(Boolean((()=>api.route("#join").includes("成人向けの操作見本"))()),true,"unselected role requires choice");
 assert.equal(Boolean((()=>api.route("#join?role=teacher").includes("架空の掲載申請"))()),true,"teacher intake rendered");
 assert.equal(Boolean((()=>api.count()===10)()),true,"intake initially not published");
+assert.match(api.route("#creator-prep?role=teacher"),/登録前のセルフチェック/);
+assert.match(api.route("#creator-prep?role=teacher"),/未申請・未承認/);
+assert.match(api.route("#creator-prep?role=parent"),/作品を表示できません/);
+assert.match(api.route("#creator-prep?role=child"),/作品を表示できません/);
+assert.match(api.route("#home?role=teacher"),/Creators 参加準備・セルフチェック/);
+assert.doesNotMatch(api.route("#home?role=parent"),/Creators 参加準備・セルフチェック/);
+api.route("#join?role=teacher");
+assert.equal(api.count(),10);
 assert.equal(Boolean((()=>api.completeIntake())()),true,"intake succeeds");
 assert.equal(Boolean((()=>api.route("#join?role=teacher").includes("mock-intake-001"))()),true,"intake receipt shown");
 assert.equal(Boolean((()=>api.route("#review?role=teacher").includes("申請済み"))()),true,"submitted review priority");
