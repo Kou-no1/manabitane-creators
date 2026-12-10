@@ -98,6 +98,16 @@ try{
  await waitUntil(()=>evalJS('!document.getElementById("load").disabled'),'files selected');
  await click('#load');await waitText('#message','ローカル照合を完了');
  assert.equal(await shown('#workspace'),true);assert.equal(await contains('#result-count','2作品'),true);
+ assert.equal(await contains('#media-count','4作品 ｜ 12素材予定枠'),true);
+ assert.equal(await contains('#media-list','内容修正を優先'),true);
+ await click('#media-filters [data-media-state="held"]');assert.equal(await contains('#media-count','2作品'),true);
+ await click('#media-list [data-media-app-id="demo-b"] [data-plan-read]');
+ assert.equal(await evalJS('document.querySelector("#media-list [data-media-app-id=demo-b] [data-plan-read]").getAttribute("aria-pressed")'), 'true');
+ assert.equal(await evalJS('document.querySelector("#media-copy textarea").value.includes("計画を確認した（今回のみ）")'),true);
+ await evalJS('(()=>{const e=document.getElementById("media-search");e.value="ＤＥＭＯ－Ｂ";e.dispatchEvent(new Event("input",{bubbles:true}));})()');
+ assert.equal(await contains('#media-count','1作品'),true);
+ await evalJS('(()=>{const e=document.getElementById("media-search");e.value="";e.dispatchEvent(new Event("input",{bubbles:true}));})()');
+ await click('#media-filters [data-media-state="all"]');await layout(320);
  assert.equal(await contains('#detail','内容修正を優先'),true);assert.equal(await contains('#detail','素材撮影は保留'),true);
  assert.ok((await evalJS('document.getElementById("handoff").value')).includes('未送信'));
  await click('#unit-introduction summary');
@@ -132,9 +142,11 @@ try{
  assert.equal(await contains('#result-count','1作品'),true);
  assert.equal(await contains('#detail','架空 算数 A'),true);
  await pick('catalog-file',bad);assert.equal(await shown('#workspace'),false);
+ assert.equal(await has('#media-list [data-media-app-id]'),false);
  assert.equal(await has('#handoff'),false);
  await click('#load');await waitText('#message','照合できません');assert.equal(await shown('#workspace'),false);
  await pick('catalog-file',paths.get('catalog-file'));await click('#load');await waitText('#message','ローカル照合を完了');
+ assert.equal(await evalJS('document.querySelector("#media-list [data-media-app-id=demo-b] [data-plan-read]").getAttribute("aria-pressed")'),'false');
  await click('#remove-stage');assert.equal(await shown('#workspace'),false);
  assert.equal(await evalJS('document.getElementById("stage-file").files.length===0 && document.getElementById("remove-stage").disabled'),true);
  await click('#load');await waitText('#message','ローカル照合を完了');

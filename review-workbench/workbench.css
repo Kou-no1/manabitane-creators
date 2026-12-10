@@ -14,3 +14,5 @@ details>summary:focus-visible{outline:3px solid #b7792c;outline-offset:3px}
 .intro-placeholder{display:grid;place-items:center;min-height:84px;border:1px dashed #91a8bb;background:#edf3f8;border-radius:8px;color:#38566f;font-size:13px;font-weight:700;padding:8px;text-align:center}
 
 .marketing-content{display:grid;gap:12px;min-width:0}.marketing-content textarea{min-height:180px}.marketing-content>.intro-card{min-width:0}.marketing-preview{margin-top:16px;border-top:1px solid var(--line)}
+
+.media-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}.media-row{overflow-wrap:anywhere}.media-row h3{margin:4px 0}.media-row details ul{padding-left:20px}.media-row button{margin-top:6px}#media-summary{margin-bottom:14px}#media-copy textarea{min-height:180px}

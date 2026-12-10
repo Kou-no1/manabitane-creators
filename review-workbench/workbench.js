@@ -1,13 +1,14 @@
 import {prepareWorkbench,filterWorkbench,PRIORITIES,SOURCE_LABELS,FILE_LABELS,MAX_FILE_BYTES} from './src/workbench-model.mjs';
 import {buildLocalMarketingDraft} from './src/local-marketing-drafts.mjs';
+import {buildLocalMediaQueue,filterMediaQueue,setPlanRead,formatMediaQueue,MEDIA_STATES} from './src/local-media-queue.mjs';
 import {STAGE_FLAGS} from './src/local-stage-review.mjs';
 const $=id=>document.getElementById(id),requiredIds=['catalog-file','evidence-file','observation-file'],ids=[...requiredIds,'stage-file'];
-let result=null,selected='',priority='all',source='all',generation=0,busy=false;
+let result=null,selected='',priority='all',source='all',generation=0,busy=false,mediaQueue=null,mediaState='all',mediaRead=[];
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 function button(text,fn,{pressed=false,id='',secondary=true}={}){const n=el('button',text,secondary?'secondary':'');n.type='button';if(id)n.id=id;n.setAttribute('aria-pressed',String(pressed));n.addEventListener('click',fn);return n;}
 const message=t=>{$('message').textContent=t;};
 function canLoad(){return requiredIds.every(id=>$(id).files.length===1);}
-function clearView(){generation++;busy=false;result=null;selected='';priority=source='all';$('search').value='';$('workspace').hidden=true;$('load').disabled=!canLoad();$('remove-stage').disabled=$('stage-file').files.length===0;$('observation').textContent='';$('result-count').textContent='';for(const id of ['summary','works','detail','pending','purpose','priority-filters','source-filters','stage-summary','stage-works'])$(id).replaceChildren();}
+function clearView(){generation++;busy=false;result=null;mediaQueue=null;mediaState='all';mediaRead=[];$('media-search').value='';selected='';priority=source='all';$('search').value='';$('workspace').hidden=true;$('load').disabled=!canLoad();$('remove-stage').disabled=$('stage-file').files.length===0;$('observation').textContent='';$('result-count').textContent='';$('media-count').textContent='';for(const id of ['summary','works','detail','pending','purpose','priority-filters','source-filters','stage-summary','stage-works','media-summary','media-filters','media-list','media-copy'])$(id).replaceChildren();}
 function clearAll(){for(const id of ids)$(id).value='';clearView();message('選択と確認画面を消去しました。');}
 for(const id of ids)$(id).addEventListener('change',()=>{clearView();message(canLoad()?'3ファイルを照合できます。':'3ファイルを選んでください。');});
 $('clear').addEventListener('click',clearAll);
@@ -20,7 +21,7 @@ $('load').addEventListener('click',async()=>{
   const raw=await Promise.all(files.map(async f=>new Uint8Array(await f.arrayBuffer())));
   const data=await prepareWorkbench(raw[0],raw[1],raw[2],undefined,raw[3]??null);
   if(turn!==generation)return;
-  result=data;$('workspace').hidden=false;renderSummary();renderFilters();renderWorks();renderStage();message('ローカル照合を完了しました。掲載・撮影許可は未承認です。');
+  result=data;$('workspace').hidden=false;renderSummary();renderFilters();renderWorks();renderStage();mediaQueue=buildLocalMediaQueue(result);renderMediaQueue();message('ローカル照合を完了しました。掲載・撮影許可は未承認です。');
  }catch(e){if(turn===generation){clearView();message('照合できません。原文の版・JSON形式・記録の対応を確認してください。');}}
  finally{if(turn===generation){busy=false;$('load').disabled=!canLoad();}}
 });
@@ -31,6 +32,32 @@ function renderSummary(){
  }
  for(const [key,rows] of [['pending',result.unreviewed],['purpose',result.purposeFirst]]){const root=$(key);root.replaceChildren(...(rows.length?rows.map(w=>el('p',w.title+' ｜ '+w.appId)):[el('p','該当なし','muted')]));}
 }
+function renderMediaQueue(){
+ const q=mediaQueue;if(!q)return;
+ const rows=filterMediaQueue(q,{state:mediaState,query:$('media-search').value}),s=q.summary;
+ const stats=[['対象作品（重複なし）',s.works],['画像予定枠',s.byKind.screenshots+s.byKind.graphics],['動画予定枠',s.byKind.videos],['計画を読んだ作品（今回のみ）',mediaRead.length],['実素材取得・掲載承認',0]];
+ $('media-summary').replaceChildren(...stats.map(([label,n])=>{const card=el('div',undefined,'summary-item');card.append(el('span',label),el('strong',String(n)));return card;}));
+ $('media-filters').replaceChildren(...[['all','すべて'],...Object.entries(MEDIA_STATES)].map(([key,label])=>{const b=button(label+' '+(key==='all'?s.works:s.counts[key]),()=>{mediaState=key;renderMediaQueue();$('media-filters').querySelector('[aria-pressed="true"]')?.focus();},{pressed:mediaState===key});b.dataset.mediaState=key;return b;}));
+ $('media-count').textContent=rows.length+'作品 ｜ '+rows.reduce((n,w)=>n+w.slots.length,0)+'素材予定枠';
+ const list=$('media-list');list.replaceChildren();
+ for(const w of rows){
+  const card=el('article',undefined,'intro-card media-row');card.dataset.mediaAppId=w.appId;
+  card.append(el('h3',w.title),el('p',MEDIA_STATES[w.state]+' ｜ '+(w.kind==='unit'?'単元別':w.kind==='stage'?'発達段階別':'資料・用途整理'),'muted'),el('p',w.reasons.join('／')||'実機・権利・利用条件・撮影許可は別途確認'));
+  if(w.slots.length){
+   const details=el('details');details.append(el('summary',w.slots.length+'素材予定枠・確認事項を開く'));
+   const ul=el('ul');for(const slot of w.slots)ul.append(el('li',slot.label+' ｜ 未取得：'+slot.requirement));details.append(ul);
+   for(const item of w.remaining)details.append(el('p','残る確認：'+item,'muted'));
+   card.append(details);
+   const read=mediaRead.includes(w.appId),toggle=button(read?'計画確認の印を外す':'計画を読んだ印を付ける',()=>{mediaRead=setPlanRead(q,mediaRead,w.appId,!read);renderMediaQueue();const next=Array.from($('media-list').querySelectorAll('[data-media-app-id]')).find(n=>n.dataset.mediaAppId===w.appId);next?.querySelector('button')?.focus();},{pressed:read});toggle.dataset.planRead='true';card.append(toggle);
+  }else card.append(el('p','素材予定枠は未作成。','muted'));
+  list.append(card);
+ }
+ if(!rows.length)list.append(el('p','該当作品はありません。','muted'));
+ const t=el('textarea');t.readOnly=true;t.value=formatMediaQueue(q,rows,mediaRead);t.setAttribute('aria-label','表示中の素材準備一覧（内部用）');
+ const status=el('p','','muted');status.setAttribute('role','status');
+ $('media-copy').replaceChildren(t,button('表示中の素材準備一覧をコピー',async()=>{t.focus();t.select();try{await navigator.clipboard.writeText(t.value);if(t.isConnected)status.textContent='内部編集用の一覧をコピーしました。';}catch{if(t.isConnected)status.textContent='一覧を選択しました。端末のコピー操作を使ってください。';}}),status);
+}
+$('media-search').addEventListener('input',()=>{if(mediaQueue)renderMediaQueue();});
 // Editorial layout preview only: no links, remote assets, storage or launch buttons.
 function marketingPreview(draft,kind){
  const panel=el('details');panel.className='marketing-preview';

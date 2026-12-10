@@ -4,6 +4,7 @@ import {createHash,webcrypto} from 'node:crypto';
 import http from 'node:http';
 import {prepareWorkbench,gitBlobHash,filterWorkbench,MAX_FILE_BYTES} from '../src/workbench-model.mjs';
 import {buildLocalMarketingDraft} from '../src/local-marketing-drafts.mjs';
+import {buildLocalMediaQueue,filterMediaQueue,setPlanRead,formatMediaQueue} from '../src/local-media-queue.mjs';
 import {createReviewWorkbench} from '../src/review-workbench-http.mjs';
 const enc=x=>new TextEncoder().encode(JSON.stringify(x));
 const blobOf=raw=>createHash('sha1').update(Buffer.from('blob '+raw.length+'\0')).update(raw).digest('hex');
@@ -90,4 +91,36 @@ test('stage marketing does not turn developmental stage into formal grade assign
  const draft={title:'架空の準備',stageLabels:['幼児期'],learningGoals:['比べる'],learningUse:['親子で試す'],publicationApproved:false,captureAuthorized:false,launchEnabled:false,metadataDraft:{indexable:false},media:{mode:'capture-plan-only',assetsReady:false,captureBlocked:false}};
  const p=buildLocalMarketingDraft(draft,'stage','parent');
  assert.match(p.channels.note,/幼児期/);assert.match(p.channels.note,/親子で試す/);assert.match(p.notice,/正式配当/);assert.match(p.notice,/別途確認と許可/);assert.equal(p.publicationApproved,false);
+});
+
+test('media queue combines unit plans and undocumented work without implying approval',async()=>{
+ const q=buildLocalMediaQueue(await build());
+ assert.deepEqual(q.rows.map(w=>[w.appId,w.state]),[['demo-a','correction'],['demo-b','held'],['demo-c','evidence']]);
+ assert.equal(q.summary.works,3);assert.equal(q.summary.plannedSlots,8);assert.deepEqual(q.summary.byKind,{screenshots:4,videos:2,graphics:2});
+ assert.equal(q.summary.actualFiles,0);assert.equal(q.summary.publicationApproved,0);
+ assert.ok(q.rows.every(w=>!w.captureAuthorized&&!w.publicationApproved));
+ assert.deepEqual(filterMediaQueue(q,{state:'held',query:'ＤＥＭＯ－Ｂ'}).map(w=>w.appId),['demo-b']);
+ assert.deepEqual(filterMediaQueue(q,{state:'invalid'}),[]);
+ let read=setPlanRead(q,[],'demo-b',true);assert.deepEqual(read,['demo-b']);
+ read=setPlanRead(q,read,'demo-b',true);assert.deepEqual(read,['demo-b']);
+ assert.throws(()=>setPlanRead(q,read,'demo-c',true));
+ const report=formatMediaQueue(q,filterMediaQueue(q,{state:'held'}),read);
+ assert.match(report,/計画を確認した（今回のみ）/);assert.match(report,/未承認・投稿不可/);assert.match(report,/未取得/);assert.doesNotMatch(report,/架空 算数 A/);
+ assert.deepEqual(setPlanRead(q,read,'demo-b',false),[]);
+ assert.equal(q.rows[1].state,'held');assert.equal(q.summary.actualFiles,0);
+});
+test('matching unit with review flags remains held for media planning',async()=>{
+ const f=fixture();f.observation.repositories[1].files[0].blobSha='c'.repeat(40);
+ let q=buildLocalMediaQueue(await build(f));assert.equal(q.rows.find(w=>w.appId==='demo-b').state,'planning');
+ f.evidence.rows[1].reviewFlags=['rights-review'];
+ q=buildLocalMediaQueue(await build(f));assert.equal(q.rows.find(w=>w.appId==='demo-b').state,'held');assert.ok(q.rows.find(w=>w.appId==='demo-b').reasons.includes('利用許諾'));
+});
+test('stage plans remain separate and require current version recheck',async()=>{
+ const f=fixture(),c=JSON.parse(new TextDecoder().decode(f.catalog));c.items.push({...item('demo-stage','架空 準備','国語',2),grades:[],gradeScope:'unspecified'});
+ f.catalog=enc(c);const blob=blobOf(f.catalog);f.evidence.catalogBlob=blob;f.observation.catalogBlob=blob;
+ const stage={schema:1,mode:'local-stage-review',catalogBlob:blob,rows:[{appId:'demo-stage',subject:'国語',stages:['lower'],kind:'foundation',sources:[{repository:'example/stage',path:'main.js',blobSha:'b'.repeat(40),kind:'implementation'}],observed:['架空'],learningGoals:['比較'],learningUse:['親子'],remaining:['実機'],reviewFlags:[]}]};
+ const r=await prepareWorkbench(f.catalog,enc(f.evidence),enc(f.observation),webcrypto.subtle,enc(stage));
+ const q=buildLocalMediaQueue(r);assert.equal(q.summary.works,4);assert.equal(q.rows.filter(w=>w.appId==='demo-stage').length,1);
+ assert.equal(q.rows.find(w=>w.appId==='demo-stage').state,'held');assert.equal(q.summary.plannedSlots,12);
+ assert.ok(q.rows.find(w=>w.appId==='demo-stage').reasons.includes('発達段階別の根拠版を手動再確認'));
 });
