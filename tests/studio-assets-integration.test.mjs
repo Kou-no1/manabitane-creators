@@ -25,6 +25,15 @@ assert.equal(Boolean((()=>{const x=api.setTab("channels");return ["Threads投稿
 const visual=api.setTab("visual");
 assert.match(visual,/紹介素材のビジュアル構成/);assert.equal((visual.match(/data-visual-format=/g)||[]).length,2);assert.equal((visual.match(/data-visual-shot=/g)||[]).length,5);assert.match(visual,/撮影・構図指示をコピー/);assert.doesNotMatch(visual,/<(?:img|iframe|video)\b/);
 assert.match(api.selectApp("demo-water"),/data-visual-app="demo-water"/);assert.match(api.selectApp("demo-frac"),/data-visual-app="demo-frac"/);
+const usage=api.setTab("usage");
+assert.match(usage,/活用プラン/);assert.equal((usage.match(/data-usage-phase=/g)||[]).length,3);assert.match(usage,/活用提案原稿をコピー/);
+assert.match(api.selectApp("demo-water"),/そろえる条件/);
+assert.match(api.route("#app/demo-water?role=teacher"),/授業での具体的な活用プラン/);
+assert.match(api.route("#app/demo-water?role=parent"),/家庭での具体的な活用プラン/);
+assert.doesNotMatch(api.route("#app/demo-water?role=child"),/data-usage-app=/);
+assert.match(api.route("#app/demo-timer?role=teacher"),/運用の振り返り/);
+assert.match(api.route("#app/demo-timer?role=parent"),/作品を表示できません/);
+api.route("#studio?role=teacher");api.selectApp("demo-frac");
 assert.equal(Boolean((()=>api.setTab("assets").includes("紹介素材の準備台帳"))()),true,"assets view");
 assert.equal(Boolean((()=>api.rehearsalCount()===0)()),true,"initial no checks");
 assert.equal(Boolean((()=>Boolean(api.selectApp("demo-water"))&&api.rehearse("icon").includes("確認練習済")&&api.rehearsalCount()===1)()),true,"first work practice");
@@ -39,4 +48,9 @@ assert.equal(Boolean((()=>api.route("#studio?role=teacher").includes("紹介素�
 assert.doesNotMatch(api.setTab("visual"),/data-visual-app="demo-water"/);
 assert.doesNotMatch(api.selectApp("demo-water"),/data-visual-app="demo-water"/);
 assert.doesNotMatch(api.route("#studio?role=parent"),/class="studio-visual"/);
+api.route("#studio?role=teacher");
+assert.doesNotMatch(api.setTab("usage"),/data-usage-app="demo-water"/);
+assert.doesNotMatch(api.selectApp("demo-water"),/data-usage-app="demo-water"/);
+assert.doesNotMatch(api.route("#app/demo-water?role=parent"),/data-usage-app=/);
+assert.doesNotMatch(api.route("#studio?role=parent"),/class="usage-plan"/);
 });

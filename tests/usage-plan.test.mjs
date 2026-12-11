@@ -1,0 +1,25 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const html=readFileSync(new URL('../demo/index.html',import.meta.url),'utf8');
+const data=JSON.parse(html.match(/<script[^>]*type="application\/json"[^>]*>([\s\S]*?)<\/script>/)[1]);
+const fixtures=['demo-frac','demo-maps','demo-water','demo-industry','demo-timer','demo-reading'].map(id=>data.items.find(x=>x.appId===id));
+import {makeUsagePlan,usagePlanDraft,usagePlanMarkup} from '../src/usage-plan.mjs';
+const [frac,maps,water,industry,timer,reading]=fixtures;
+const p=(a=water,r='teacher',v=true,n=1)=>makeUsagePlan(a,r,v,n);
+test('six curated works and audience eligibility',()=>{for(const a of fixtures)for(const role of ['teacher','parent'])assert.equal(Boolean(p(a,role)),a.audiences.includes(role));});
+test('exactly three ordered activity stages, each has substance',()=>{for(const a of fixtures){const x=p(a);assert.deepEqual(x.phases.map(y=>y.id),['before','during','after']);for(const y of x.phases)assert.ok(y.label&&y.activity.length>10);assert.ok(x.prep&&x.look&&x.offline)}});
+test('teacher and parent guidance differ without altering goal',()=>{for(const a of fixtures.filter(a=>a.audiences.includes('parent'))){assert.notDeepEqual(p(a).phases,p(a,'parent').phases);assert.equal(p(a).goal,p(a,'parent').goal)}});
+test('fraction proposal preserves same-whole condition and correct comparison',()=>{const s=usagePlanDraft(p(frac));assert.match(s,/同じ大きさ/);assert.match(s,/1\/2と1\/4/);assert.match(s,/分母が大きいだけでは/)});
+test('science proposal distinguishes controlled comparison and does not direct home heating',()=>{assert.match(usagePlanDraft(p(water)),/そろえる条件/);assert.match(usagePlanDraft(p(water,'parent')),/家庭で加熱実験は求めない/)});
+test('social studies and reading have subject-specific evidence',()=>{assert.match(p(maps).look,/地図上の位置/);assert.match(p(industry).look,/流れ図/);assert.match(p(reading).look,/本文の記述/)});
+test('teacher tool is not a student evaluation',()=>{const x=p(timer);assert.equal(x.kind,'teacher-tool');assert.equal(p(timer,'parent'),null);assert.match(usagePlanDraft(x),/時間で児童の能力を評価しない/);assert.match(usagePlanMarkup(x),/運用の振り返り/)});
+test('non-visible, child, invalid role, actual URLs and Originals rejected',()=>{for(const v of [false,undefined,'true',1])assert.equal(makeUsagePlan(water,'teacher',v,1),null);for(const role of ['child','constructor',''])assert.equal(p(water,role),null);assert.equal(p({...water,url:'https://manabitane.jp/'}),null);assert.equal(p({...water,ownerType:'original'}),null);assert.equal(p({...water,contentSource:'real'}),null);assert.equal(p({...water,appId:'demo-review-lab',url:'https://demo-review-lab.example.invalid/'}),null)});
+test('changed fixture identity, title, goal, steps or invalid version fails closed',()=>{for(const a of [{...water,title:'別作品'},{...water,creatorId:'demo-math'},{...water,learningGoals:['異なる目標']},{...water,steps:['予想する','条件を選ぶ','異なる操作']},{...water,steps:null}])assert.equal(p(a),null);for(const n of [0,-1,1.5,'1',NaN])assert.equal(p(water,'teacher',true,n),null)});
+test('all supported cards and drafts explicitly unverified, no links or active media',()=>{for(const a of fixtures){const x=p(a),h=usagePlanMarkup(x),d=usagePlanDraft(x);assert.equal((h.match(/data-usage-phase=/g)||[]).length,3);assert.match(h,/架空見本/);assert.match(d,/未承認/);assert.match(d,/正式な単元配当/);assert.doesNotMatch(h,/<(?:script|iframe|img|a|video|form|input)\b|https?:\/\//i);assert.doesNotMatch(d,/https?:\/\//)}});
+test('escaping and publication flags',()=>{const x=p();const h=usagePlanMarkup({...x,title:'<img src=x>',goal:'<script>no</script>',phases:x.phases.map(y=>({...y,id:'" onmouseover="alert(1)'}))});assert.match(h,/&lt;script&gt;/);assert.doesNotMatch(h,/<script>|onmouseover="/);for(const key of ['actualAppVerified','officialAlignmentVerified','publicationApproved','learningEffectVerified']){assert.equal(usagePlanDraft({...x,[key]:true}),null);assert.equal(usagePlanMarkup({...x,[key]:true}),'')}});
+test('deterministic draft preserves exact version and offline alternative',()=>{const x=p(water,'teacher',true,7);assert.equal(x.revision,7);assert.match(usagePlanDraft(x),/版 7/);assert.match(usagePlanDraft(x),/端末なしの代替/);assert.deepEqual(x,p(water,'teacher',true,7))});
+test('single-file usage model matches tested source module',()=>{
+ const source=readFileSync(new URL('../src/usage-plan.mjs',import.meta.url),'utf8').replace(/\nexport \{makeUsagePlan,usagePlanDraft,usagePlanMarkup\};\s*$/,'\n');
+ assert.ok(html.includes(source),'inline usage model must match the module');
+});

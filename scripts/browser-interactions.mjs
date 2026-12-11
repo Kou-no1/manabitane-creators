@@ -206,6 +206,18 @@ try{
  await send('Emulation.setDeviceMetricsOverride',{width:1024,height:900,deviceScaleFactor:1,mobile:false});await layout(1024,'studio visual wide');
  await go('#studio?role=parent');assert.equal(await has('.studio-visual'),false);
  console.log('PASS Studio visual: two composition formats, five shots, audience and role gates, narrow and wide layout');
+ await go('#app/demo-water?role=teacher');assert.equal(await has('[data-usage-role="teacher"]'),true);
+ assert.equal(await evalJS('document.querySelectorAll("[data-usage-phase]").length'),3);
+ assert.equal(await contains('そろえる条件'),true);
+ await go('#app/demo-water?role=parent');assert.equal(await has('[data-usage-role="parent"]'),true);
+ await go('#app/demo-water?role=child');assert.equal(await has('[data-usage-app]'),false);
+ await go('#studio?role=teacher');await click('[data-studio-app="demo-water"]');await click('[data-studio-tab="usage"]');
+ assert.equal(await has('[data-usage-app="demo-water"]'),true);assert.equal(await has('#draft-usage-plan'),true);
+ await click('[data-studio-audience="parent"]');assert.equal(await has('[data-usage-role="parent"]'),true);
+ await send('Emulation.setDeviceMetricsOverride',{width:320,height:900,deviceScaleFactor:1,mobile:false});await layout(320,'studio usage narrow');
+ await click('[data-studio-app="demo-timer"]');assert.equal(await has('[data-usage-kind="teacher-tool"]'),true);assert.equal(await has('[data-studio-audience="parent"]'),false);
+ await send('Emulation.setDeviceMetricsOverride',{width:1024,height:900,deviceScaleFactor:1,mobile:false});await layout(1024,'studio usage wide');
+ console.log('PASS usage proposals: adult detail, Studio, child exclusion, role switch and teacher tool');
  console.log('PASS interaction flow: grade, unit, local search, preview, launch dialog, intake, 15 gates, explicit approval, suspension');
  console.log('Chromium interaction QA completed. No real application launched.');
 }finally{
