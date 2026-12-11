@@ -22,6 +22,9 @@ test("studio integration and work-specific mock state",()=>{
 assert.equal(Boolean((()=>api.route("#studio?role=teacher").includes("媒体別パック"))()),true,"studio teacher entry");
 assert.equal(Boolean((()=>api.setTab("drafts").includes("作品紹介原稿"))()),true,"draft view");
 assert.equal(Boolean((()=>{const x=api.setTab("channels");return ["Threads投稿案","note記事構成案","YouTube紹介案","紹介パック一括コピー"].every(y=>x.includes(y))})()),true,"three channel formats and bundle");
+const visual=api.setTab("visual");
+assert.match(visual,/紹介素材のビジュアル構成/);assert.equal((visual.match(/data-visual-format=/g)||[]).length,2);assert.equal((visual.match(/data-visual-shot=/g)||[]).length,5);assert.match(visual,/撮影・構図指示をコピー/);assert.doesNotMatch(visual,/<(?:img|iframe|video)\b/);
+assert.match(api.selectApp("demo-water"),/data-visual-app="demo-water"/);assert.match(api.selectApp("demo-frac"),/data-visual-app="demo-frac"/);
 assert.equal(Boolean((()=>api.setTab("assets").includes("紹介素材の準備台帳"))()),true,"assets view");
 assert.equal(Boolean((()=>api.rehearsalCount()===0)()),true,"initial no checks");
 assert.equal(Boolean((()=>Boolean(api.selectApp("demo-water"))&&api.rehearse("icon").includes("確認練習済")&&api.rehearsalCount()===1)()),true,"first work practice");
@@ -33,4 +36,7 @@ assert.equal(Boolean((()=>api.route("#studio?role=child").includes("作品を表
 assert.equal(Boolean((()=>api.route("#studio?role=parent").includes("作品を表示できません"))()),true,"parent studio denied");
 assert.equal(Boolean((()=>api.route("#studio?role=constructor").includes("作品を表示できません"))()),true,"invalid role denied");
 assert.equal(Boolean((()=>api.route("#studio?role=teacher").includes("紹介素材の準備台帳"))()),true,"teacher can return");
+assert.doesNotMatch(api.setTab("visual"),/data-visual-app="demo-water"/);
+assert.doesNotMatch(api.selectApp("demo-water"),/data-visual-app="demo-water"/);
+assert.doesNotMatch(api.route("#studio?role=parent"),/class="studio-visual"/);
 });

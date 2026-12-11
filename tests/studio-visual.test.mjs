@@ -1,0 +1,22 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {makeStudioVisualPlan,studioVisualDraft,studioVisualMarkup} from '../src/studio-visual.mjs';
+import {readFileSync} from 'node:fs';
+const html=readFileSync(new URL('../demo/index.html',import.meta.url),'utf8');
+const data=JSON.parse(html.match(/<script[^>]*type="application\/json"[^>]*>([\s\S]*?)<\/script>/)[1]);
+const fixtures=['demo-frac','demo-maps','demo-water','demo-industry','demo-timer','demo-reading'].map(id=>data.items.find(x=>x.appId===id)),authors=data.creators;
+const author=a=>authors.find(x=>x.id===a.creatorId),water=fixtures[2],timer=fixtures[4],p=(a=water,r='teacher',v=1,visible=true)=>makeStudioVisualPlan(a,author(a),r,v,visible);
+test('six fictional works and allowed audiences',()=>{for(const a of fixtures)for(const r of ['teacher','parent'])assert.equal(!!p(a,r),a.audiences.includes(r))});
+test('shot timings match existing 25-second script',()=>{for(const a of fixtures){const s=p(a).shots;assert.deepEqual(s.map(x=>[x.start,x.end]),[[0,3],[3,9],[9,15],[15,21],[21,25]]);assert.deepEqual(s.slice(1,4).map(x=>x.caption),a.steps)}});
+test('title, goal and audience from catalog only',()=>{const x=p();assert.equal(x.title,water.title);assert.deepEqual(x.goals,water.learningGoals);assert.deepEqual(x.units,['小5・理科・物の溶け方']);assert.match(x.cta,/授業/);assert.match(p(water,'parent').cta,/家庭/)});
+test('teacher tool uses purpose wording and is not available to parent',()=>{assert.equal(p(timer).purpose,'利用のねらい');assert.equal(p(timer,'parent'),null)});
+test('visibility, owner type, real URL, wrong author and role rejected',()=>{assert.equal(p(water,'teacher',1,false),null);assert.equal(p(water,'teacher',1,'true'),null);assert.equal(p({...water,ownerType:'original'}),null);assert.equal(p({...water,contentSource:'real'}),null);assert.equal(p({...water,url:'https://manabitane.jp/'}),null);assert.equal(makeStudioVisualPlan(water,authors.find(x=>x.id==='demo-math'),'teacher',1,true),null);for(const role of ['child','constructor',''])assert.equal(p(water,role),null)});
+test('incomplete steps, invalid revision and missing alignment rejected',()=>{for(const rev of [0,-1,'1',1.2])assert.equal(p(water,'teacher',rev),null);for(const steps of [null,[],['a','b'],['a','','c']])assert.equal(p({...water,steps}),null);assert.equal(p({...water,alignments:[]}),null)});
+test('exact platform size labels and 5 timeline cards',()=>{const x=p();assert.deepEqual(x.formats.map(({width,height})=>[width,height]),[[1200,630],[1080,1920]]);const h=studioVisualMarkup(x);assert.equal((h.match(/data-visual-format=/g)||[]).length,2);assert.equal((h.match(/data-visual-shot=/g)||[]).length,5);assert.equal((h.match(/許諾済み実画面：未取得/g)||[]).length,2)});
+test('XSS escaped and no actual external launch, media or tracking',()=>{const x=p({...water,title:'<img src=x onerror=alert(1)>&',steps:['<script>evil</script>','重ねる','結果']});const h=studioVisualMarkup(x);assert.match(h,/&lt;img/);assert.match(h,/&lt;script&gt;/);assert.doesNotMatch(h,/<(?:script|img|iframe|video|a)\b|https?:\/\/|onerror="/i)});
+test('draft contains capture directions, no real URL and no approval',()=>{const x=p(water,'teacher',4);assert.equal(x.revision,4);assert.equal(x.actualAssets,0);assert.equal(x.publicationReady,false);assert.equal(x.publicationApproved,false);assert.equal(x.actualRightsApproved,false);const d=studioVisualDraft(x);assert.match(d,/版 4/);assert.match(d,/未取得/);assert.match(d,/個人情報|氏名/);assert.doesNotMatch(d,/https?:\/\//)});
+test('no preview or copy after evidence flags change or missing plan',()=>{const x=p();for(const y of [null,{...x,actualAssets:1},{...x,actualRightsApproved:true},{...x,publicationApproved:true},{...x,publicationReady:true}]){assert.equal(studioVisualDraft(y),null);assert.equal(studioVisualMarkup(y),'')}});
+test('single-file visual model matches tested source module',()=>{
+ const source=readFileSync(new URL('../src/studio-visual.mjs',import.meta.url),'utf8').replace(/\nexport \{makeStudioVisualPlan,studioVisualDraft,studioVisualMarkup\};\s*$/,'\n');
+ assert.ok(html.includes(source),'inline visual model must match the module');
+});

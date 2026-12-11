@@ -188,6 +188,24 @@ try{
  assert.equal(await contains('作品を表示できません'),true);
  await go('#studio?role=teacher');
  assert.equal(await contains('水の観察カード（架空申請）'),false);
+ await click('[data-studio-tab="visual"]');
+ assert.equal(await evalJS('document.querySelectorAll("[data-visual-format]").length'),2);
+ assert.equal(await evalJS('document.querySelectorAll("[data-visual-shot]").length'),5);
+ await click('[data-studio-app="demo-water"]');
+ assert.equal(await evalJS('document.querySelector(".studio-visual").dataset.visualApp'),'demo-water');
+ assert.equal(await contains('結果を比べる'),true);
+ assert.equal(await evalJS('document.querySelector("#draft-visual-capture").value.includes("未取得")'),true);
+ await click('[data-studio-audience="parent"]');
+ assert.equal(await evalJS('document.querySelector(".studio-visual").dataset.visualAudience'),'parent');
+ assert.equal(await contains('家庭の使い方・利用条件を確認'),true);
+ assert.equal(await evalJS('document.querySelectorAll(".studio-visual img,.studio-visual video,.studio-visual iframe,.studio-visual a").length'),0);
+ await send('Emulation.setDeviceMetricsOverride',{width:320,height:900,deviceScaleFactor:1,mobile:false});await layout(320,'studio visual narrow');
+ await click('[data-studio-app="demo-timer"]');
+ assert.equal(await evalJS('document.querySelector(".studio-visual").dataset.visualAudience'),'teacher');
+ assert.equal(await has('[data-studio-audience="parent"]'),false);
+ await send('Emulation.setDeviceMetricsOverride',{width:1024,height:900,deviceScaleFactor:1,mobile:false});await layout(1024,'studio visual wide');
+ await go('#studio?role=parent');assert.equal(await has('.studio-visual'),false);
+ console.log('PASS Studio visual: two composition formats, five shots, audience and role gates, narrow and wide layout');
  console.log('PASS interaction flow: grade, unit, local search, preview, launch dialog, intake, 15 gates, explicit approval, suspension');
  console.log('Chromium interaction QA completed. No real application launched.');
 }finally{
