@@ -99,19 +99,36 @@ try{
  await click('[data-paper-mode="planned"]');assert.equal(await evalJS('document.querySelectorAll("[data-paper-criterion]").length'),8);
  await click('[data-paper-id="diagram"][data-paper-status="read"]');assert.equal(await contains('確認の印 1 / 8'),true);
  await click('[data-paper-mode="existing"]');assert.equal(await contains('確認の印 0 / 8'),true);
+ const checkPrint=async(scope,pages)=>{
+  assert.equal(await evalJS('document.querySelector("#paper-preview").dataset.printScope'),scope);
+  const printed=await send('Page.printToPDF',{preferCSSPageSize:true,printBackground:false,displayHeaderFooter:false});
+  const pdf=Buffer.from(printed.data,'base64');assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
+  const pdfText=pdf.toString('latin1');
+  assert.equal((pdfText.match(/\/Type\s*\/Page\b/g)||[]).length,pages,scope+' page count');
+  const boxes=[...pdfText.matchAll(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/g)];
+  assert.ok(boxes.length>=1,'PDF media boxes present');
+  for(const box of boxes){assert.ok(Math.abs(Number(box[1])-595.28)<3,'A4 width');assert.ok(Math.abs(Number(box[2])-841.89)<3,'A4 height');}
+ };
  assert.equal(await evalJS('document.querySelectorAll("[data-paper-page=student] .paper-dot").length'),27);
- assert.equal(await evalJS('document.querySelectorAll("[data-paper-page=answer] .paper-dot").length'),27);
- assert.equal(await contains('3 × 4 ＝ 12'),true);
- await send('Emulation.setDeviceMetricsOverride',{width:1024,height:900,deviceScaleFactor:1,mobile:false});await layout(1024,'paper quality wide');
- const printed=await send('Page.printToPDF',{preferCSSPageSize:true,printBackground:false,displayHeaderFooter:false});
- const pdf=Buffer.from(printed.data,'base64');assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
- const pdfText=pdf.toString('latin1');
- assert.equal((pdfText.match(/\/Type\s*\/Page\b/g)||[]).length,2,'two-page A4 print smoke');
- const boxes=[...pdfText.matchAll(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/g)];
- assert.ok(boxes.length>=1,'PDF media boxes present');
- for(const box of boxes){assert.ok(Math.abs(Number(box[1])-595.28)<3,'A4 width');assert.ok(Math.abs(Number(box[2])-841.89)<3,'A4 height');}
+ assert.equal(await has('[data-paper-page=answer]'),false);
+ assert.equal(await contains('3 × 4 ＝ 12'),false);
  assert.equal(await evalJS('document.querySelectorAll("[data-paper-page=student] .paper-writing span").length'),4);
- console.log('PASS A4 PDF structure: two pages, portrait size, answer separation and two writing lines per exercise; manual visual review not performed');
+ await send('Emulation.setDeviceMetricsOverride',{width:1024,height:900,deviceScaleFactor:1,mobile:false});await layout(1024,'paper quality wide');
+ const checkGroups=async()=>{
+  assert.equal(await evalJS('(()=>{const groups=[...document.querySelectorAll(".paper-group")];return groups.length>0&&groups.every(g=>{const b=g.getBoundingClientRect();return b.width>0&&[...g.querySelectorAll(".paper-dot")].every(d=>{const r=d.getBoundingClientRect();return r.left>=b.left&&r.right<=b.right&&r.top>=b.top&&r.bottom<=b.bottom})})})()'),true,'all dots contained in their grouping frames');
+ };
+ await checkGroups();
+ await send('Emulation.setEmulatedMedia',{media:'print'});await checkGroups();await send('Emulation.setEmulatedMedia',{media:''});
+ await checkPrint('student',1);
+ await click('[data-paper-scope="answer"]');assert.equal(await has('[data-paper-page=student]'),false);
+ assert.equal(await contains('3 × 4 ＝ 12'),true);
+ assert.equal(await evalJS('document.querySelectorAll("[data-paper-page=answer] .paper-dot").length'),27);
+ await checkPrint('answer',1);
+ await click('[data-paper-scope="both"]');assert.equal(await has('[data-paper-page=student]'),true);assert.equal(await has('[data-paper-page=answer]'),true);
+ await checkPrint('both',2);
+ await click('[data-paper-mode="planned"]');assert.equal(await has('[data-paper-page=answer]'),false);
+ assert.equal(await evalJS('document.querySelector("[data-paper-scope=student]").getAttribute("aria-pressed")'),'true');
+ console.log('PASS A4 PDF scope: student/answer/both 1/1/2 pages; correct separation and safe reset; visual review not performed');
  await go('#paper-quality?role=parent');assert.equal(await contains('作品を表示できません'),true);
  await go('#paper-quality?role=teacher');assert.equal(await evalJS('document.querySelectorAll("[data-paper-criterion]").length'),0);
  await go('#app/demo-times?role=teacher');assert.equal(await contains('紙とアプリを組み合わせる流れを見る'),true);

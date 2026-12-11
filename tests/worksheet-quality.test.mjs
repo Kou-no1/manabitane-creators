@@ -46,3 +46,14 @@ test('adult paper activity is explicitly linked to the one fictional Originals s
  assert.equal(paperLearningPlan(catalog.items.find(x=>x.appId==='demo-frac'),true,'teacher'),null);
  assert.equal(paperLearningPlan({...a,audiences:['child']},true,'teacher'),null);
 });
+
+
+test('paper markup supports isolated print scopes and rejects unsupported scope',()=>{
+ const app=catalog.items.find(x=>x.appId==='demo-times'),sample=paperSample(app,true);
+ const student=paperSampleMarkup(sample,'student'),answer=paperSampleMarkup(sample,'answer'),both=paperSampleMarkup(sample,'both');
+ assert.match(student,/data-print-scope="student"/);assert.match(student,/data-paper-page="student"/);assert.doesNotMatch(student,/data-paper-page="answer"|3 × 4 ＝ 12|5 × 3 ＝ 15/);
+ assert.match(answer,/data-print-scope="answer"/);assert.match(answer,/3 × 4 ＝ 12/);assert.doesNotMatch(answer,/data-paper-page="student"|paper-writing/);
+ assert.equal((both.match(/data-paper-page=/g)||[]).length,2);assert.equal(paperSampleMarkup(sample),both);
+ for(const scope of ['','constructor','__proto__','student,answer',null,1])assert.equal(paperSampleMarkup(sample,scope),'');
+ assert.equal(paperSampleMarkup(null,'student'),'');assert.equal(paperSampleMarkup({...sample,publicationApproved:true},'student'),'');
+});
