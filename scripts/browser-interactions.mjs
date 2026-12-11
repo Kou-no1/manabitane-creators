@@ -230,6 +230,18 @@ try{
  await send('Emulation.setDeviceMetricsOverride',{width:1024,height:900,deviceScaleFactor:1,mobile:false});await layout(1024,'feature article wide');
  await go('#editor?role=child');assert.equal(await has('[data-feature-kind]'),false);
  console.log('PASS feature article: unit scope, cross-unit disclaimer, usage, adult-only editor and viewport');
+ await go('#author-analytics?role=teacher');await click('[data-analytics-author="demo-teacher"]');await click('[data-analytics-period="7"]');
+ assert.equal(await has('[data-improvement-work="demo-timer"][data-improvement-status="no-actions"]'),true);
+ await click('[data-analytics-period="30"]');assert.equal(await has('[data-improvement-work="demo-timer"][data-improvement-status="sample"]'),true);
+ await click('[data-analytics-author="demo-science"]');assert.equal(await has('[data-improvement-work="demo-water"]'),true);assert.equal(await has('[data-improvement-work="demo-frac"]'),false);
+ await send('Emulation.setDeviceMetricsOverride',{width:320,height:900,deviceScaleFactor:1,mobile:false});await layout(320,'improvement narrow');
+ assert.equal(await evalJS('[...document.querySelectorAll(".improve-panel button")].every(b=>b.getBoundingClientRect().height>=47.9)'),true);
+ await click('[data-improvement-action="studio"][data-improvement-app="demo-water"]');await waitUntil(()=>has('[data-visual-app="demo-water"]'),'studio handoff');
+ await go('#author-analytics?role=teacher');await click('[data-improvement-action="feature"][data-improvement-app="demo-water"]');await waitUntil(()=>has('[data-feature-work="demo-water"]'),'feature handoff');assert.equal(await has('[data-editor-unit="dissolve"][aria-pressed="true"]'),true);
+ await send('Emulation.setDeviceMetricsOverride',{width:1024,height:900,deviceScaleFactor:1,mobile:false});await go('#author-analytics?role=teacher');await layout(1024,'improvement wide');
+ await go('#author-analytics?role=child');assert.equal(await has('.improve-panel'),false);
+ await go('#author-analytics?role=parent');assert.equal(await has('.improve-panel'),false);
+ console.log('PASS improvement: own author, zero vs sample, exact Studio and feature handoff, adult gate');
  console.log('PASS interaction flow: grade, unit, local search, preview, launch dialog, intake, 15 gates, explicit approval, suspension');
  console.log('Chromium interaction QA completed. No real application launched.');
 }finally{
