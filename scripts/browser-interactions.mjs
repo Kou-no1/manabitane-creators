@@ -218,6 +218,18 @@ try{
  await click('[data-studio-app="demo-timer"]');assert.equal(await has('[data-usage-kind="teacher-tool"]'),true);assert.equal(await has('[data-studio-audience="parent"]'),false);
  await send('Emulation.setDeviceMetricsOverride',{width:1024,height:900,deviceScaleFactor:1,mobile:false});await layout(1024,'studio usage wide');
  console.log('PASS usage proposals: adult detail, Studio, child exclusion, role switch and teacher tool');
+ await go('#editor?role=teacher');await click('[data-editor-theme="math-practice"]');
+ await click('[data-editor-unit="fraction"]');assert.equal(await has('[data-editor-id="demo-times"]'),false);
+ await click('[data-editor-id="demo-frac"][data-editor-action="toggle"]');assert.equal(await has('[data-feature-kind="single"]'),true);
+ assert.equal(await evalJS('document.querySelector("#editor-copy").value.includes("選定理由")'),true);
+ await click('[data-editor-unit=""]');await click('[data-editor-id="demo-times"][data-editor-action="toggle"]');await click('[data-editor-id="demo-frac"][data-editor-action="toggle"]');
+ assert.equal(await has('[data-feature-kind="cross-unit"]'),true);
+ await click('[data-editor-theme="science-lesson"]');await click('[data-editor-grade="e5"]');await click('[data-editor-unit="dissolve"]');
+ await click('[data-editor-id="demo-water"][data-editor-action="toggle"]');assert.equal(await has('[data-feature-kind="single"]'),true);assert.equal(await contains('そろえる条件'),true);
+ await send('Emulation.setDeviceMetricsOverride',{width:320,height:900,deviceScaleFactor:1,mobile:false});await layout(320,'feature article narrow');
+ await send('Emulation.setDeviceMetricsOverride',{width:1024,height:900,deviceScaleFactor:1,mobile:false});await layout(1024,'feature article wide');
+ await go('#editor?role=child');assert.equal(await has('[data-feature-kind]'),false);
+ console.log('PASS feature article: unit scope, cross-unit disclaimer, usage, adult-only editor and viewport');
  console.log('PASS interaction flow: grade, unit, local search, preview, launch dialog, intake, 15 gates, explicit approval, suspension');
  console.log('Chromium interaction QA completed. No real application launched.');
 }finally{
