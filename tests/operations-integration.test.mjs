@@ -32,7 +32,12 @@ assert.match(api.route("#home?role=teacher"),/Creators 参加準備・セルフ�
 assert.doesNotMatch(api.route("#home?role=parent"),/Creators 参加準備・セルフチェック/);
 assert.match(api.route("#paper-quality?role=teacher"),/紙教材の設計・品質確認/);
 assert.match(api.route("#paper-quality?role=teacher"),/data-paper-page="student"/);
-assert.match(api.route("#paper-quality?role=teacher"),/data-paper-page="answer"/);
+const paperInitial=api.route("#paper-quality?role=teacher");
+assert.doesNotMatch(paperInitial,/data-paper-page="answer"|3 × 4 ＝ 12/);
+assert.match(paperInitial,/data-print-scope="student"/);
+assert.match(paperInitial,/data-paper-scope="student" aria-pressed="true"/);
+assert.match(paperInitial,/data-paper-scope="answer" aria-pressed="false"/);
+assert.match(paperInitial,/data-paper-scope="both" aria-pressed="false"/);
 assert.match(api.route("#paper-quality?role=child"),/作品を表示できません/);
 assert.match(api.route("#paper-quality?role=parent"),/作品を表示できません/);
 assert.match(api.route("#app/demo-times?role=teacher"),/紙とアプリを組み合わせる流れを見る/);

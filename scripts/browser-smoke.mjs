@@ -28,7 +28,7 @@ const routeChecks=[
  ['#author-analytics?role=parent',x=>x.includes('作品を表示できません')],
  ['#creator-prep?role=teacher',x=>x.includes('登録前のセルフチェック')&&x.includes('未申請・未承認')],
  ['#creator-prep?role=child',x=>x.includes('作品を表示できません')],
- ['#paper-quality?role=teacher',x=>x.includes('紙教材の設計・品質確認')&&x.includes('data-paper-page="student"')&&x.includes('data-paper-page="answer"')],
+ ['#paper-quality?role=teacher',x=>x.includes('紙教材の設計・品質確認')&&x.includes('data-paper-page="student"')&&!x.includes('data-paper-page="answer"')&&x.includes('data-print-scope="student"')&&x.includes('data-paper-scope="answer"')&&x.includes('data-paper-scope="both"')],
  ['#paper-quality?role=child',x=>x.includes('作品を表示できません')],
  ['#paper-activity?role=parent',x=>x.includes('家庭での活用の流れ')&&!x.includes('紙面の設計見本・品質確認へ')],
  ['#paper-activity?role=child',x=>x.includes('作品を表示できません')]
