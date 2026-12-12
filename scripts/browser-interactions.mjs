@@ -242,6 +242,23 @@ try{
  await go('#author-analytics?role=child');assert.equal(await has('.improve-panel'),false);
  await go('#author-analytics?role=parent');assert.equal(await has('.improve-panel'),false);
  console.log('PASS improvement: own author, zero vs sample, exact Studio and feature handoff, adult gate');
+ await go('#creator-workspace?role=teacher');await click('[data-ws-author="demo-science"]');
+ await click('[data-ws-select="demo-water"]');assert.equal(await has('[data-ws-action="studio"][data-ws-app="demo-water"]'),true);
+ assert.equal(await evalJS('document.querySelectorAll("[data-ws-stage]").length'),5);
+ await send('Emulation.setDeviceMetricsOverride',{width:320,height:900,deviceScaleFactor:1,mobile:false});await layout(320,'workspace narrow');
+ assert.equal(await evalJS('[...document.querySelectorAll(".ws-panel button,.ws-author-buttons button")].every(b=>b.getBoundingClientRect().height>=47.9)'),true);
+ await click('[data-ws-action="studio"]');await waitUntil(()=>has('[data-visual-app="demo-water"]'),'workspace exact Studio');
+ await go('#creator-workspace?role=teacher');await click('[data-ws-action="feature"]');await waitUntil(()=>has('[data-feature-work="demo-water"]'),'workspace exact feature');
+ await go('#creator-workspace?role=teacher');await click('[data-ws-action="analytics"]');await waitUntil(()=>has('[data-improvement-work="demo-water"]'),'workspace author analytics');
+ await go('#creator-workspace?role=teacher');await click('[data-ws-action="status"]');await waitUntil(()=>has('[data-author-app="demo-water"]'),'workspace author status');
+ await go('#creator-workspace?role=teacher');await click('[data-ws-select="demo-review-lab"]');
+ assert.equal(await has('[data-ws-action="studio"]'),false);assert.equal(await has('[data-ws-action="feature"]'),false);assert.equal(await has('[data-ws-action="analytics"]'),false);
+ await click('[data-ws-author="demo-math"]');assert.equal(await has('[data-ws-select="demo-water"]'),false);assert.equal(await has('[data-ws-select="demo-frac"]'),true);
+ await send('Emulation.setDeviceMetricsOverride',{width:1024,height:900,deviceScaleFactor:1,mobile:false});await layout(1024,'workspace wide');
+ await go('#creator-workspace?role=child');assert.equal(await has('.ws-panel'),false);await go('#creator-workspace?role=parent');assert.equal(await has('.ws-panel'),false);
+ await go('#review?role=teacher');await click('[data-review-reset]');await go('#creator-workspace?role=teacher');await click('[data-ws-select="demo-review-lab"]');assert.equal(await has('[data-ws-action="join"]'),true);
+ await click('[data-ws-action="join"]');await waitUntil(()=>contains('架空の掲載申請'),'workspace exact intake');
+ console.log('PASS workspace: owned work, exact actions, unpublished gate, adult role, viewport and reset');
  console.log('PASS interaction flow: grade, unit, local search, preview, launch dialog, intake, 15 gates, explicit approval, suspension');
  console.log('Chromium interaction QA completed. No real application launched.');
 }finally{
